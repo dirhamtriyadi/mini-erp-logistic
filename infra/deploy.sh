@@ -7,6 +7,15 @@ flock -n 9 || { echo "Another deployment is running" >&2; exit 1; }
 : "${API_IMAGE:?}" "${WEB_IMAGE:?}"
 case "$API_IMAGE$WEB_IMAGE" in *[!a-zA-Z0-9./:_-]*) echo "Invalid image reference" >&2; exit 1;; esac
 compose=(docker compose --env-file .env -f compose.production.yaml)
+# Deployment mode is server-owned; CI uploads both configurations without choosing it.
+# Keep DEPLOY_PROXY unquoted in .env: caddy (default) or nginx.
+proxy_mode=$(sed -n 's/^DEPLOY_PROXY=//p' .env | tail -1 | tr -d '\r')
+case "$proxy_mode" in
+ ""|caddy) ;;
+ nginx) compose+=(-f compose.nginx.yaml) ;;
+ *) echo "DEPLOY_PROXY must be caddy or nginx" >&2; exit 1 ;;
+esac
+"${compose[@]}" config --quiet
 previous_api=$(sed -n 's/^API_IMAGE=//p' .env | tail -1)
 previous_web=$(sed -n 's/^WEB_IMAGE=//p' .env | tail -1)
 export API_IMAGE WEB_IMAGE

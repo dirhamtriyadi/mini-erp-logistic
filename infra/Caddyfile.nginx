@@ -1,0 +1,31 @@
+{
+	auto_https off
+	admin off
+	servers {
+		# Exact host gateway IPs only. Never trust all Docker/private networks.
+		trusted_proxies static {$NGINX_TRUSTED_PROXIES}
+		trusted_proxies_strict
+		client_ip_headers X-Forwarded-For
+	}
+}
+
+:80 {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+	@backend path /api/* /healthz /swagger/*
+	handle @backend {
+		reverse_proxy api-proxy:8080 {
+			# Preserve the client IP validated against the trusted Nginx TCP peer.
+			header_up X-Forwarded-For {http.request.client_ip}
+			header_up -X-Real-IP
+			header_up -Forwarded
+		}
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

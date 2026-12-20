@@ -108,3 +108,9 @@ Setup Android sekarang menetapkan paket `platform-tools platforms;android-36 bui
 Kegagalan backend direproduksi pada PostgreSQL 17 sementara: `TestTrashLifecyclePostgres` salah memetakan JSON `has_next` ke struct test tanpa tag JSON. Test sekarang memakai `httpx.Pagination`, memeriksa error decode, dan mencetak metadata bila assertion gagal. Kontrak API tidak berubah.
 
 Seluruh `go test -race ./...` lulus setelah perbaikan, termasuk HTTP API. Database development tidak digunakan untuk pengujian, dan container PostgreSQL sementara telah dihentikan/dihapus otomatis. Task Android `testDebugUnitTest lintDebug assembleDebug` selesai sukses; unit-test Android berstatus NO-SOURCE karena belum ada file unit test. Tidak ada emulator yang dijalankan. Keberhasilan lokal belum menggantikan hasil workflow GitHub yang dijalankan ulang setelah push.
+
+## Mode production di belakang Nginx host — 20 Desember 2026
+
+Ditambahkan compose.nginx.yaml, Caddyfile.nginx, dan virtual host bootstrap logistics.nginx.conf. Caddy hanya dipublikasikan pada 127.0.0.1:8088; Nginx host menangani domain/TLS. Script deploy memilih overlay melalui DEPLOY_PROXY=nginx di .env server, termasuk rollback, dan workflow menyalin konfigurasi baru. Audit memakai alamat klien dari gateway Nginx yang ditetapkan secara eksplisit.
+
+Validasi yang dijalankan: konfigurasi Caddy valid; nginx -t di container sementara lulus; hasil merge Compose dipastikan hanya memiliki satu published port Caddy pada loopback 8088 dan memilih file konfigurasi yang benar; bash -n script deploy/workflow dan git diff --check lulus. Tidak ada perubahan atau restart Nginx di VPS, penerbitan sertifikat, atau pengujian browser/Android pada server pengguna. Aktivasi VPS memerlukan langkah di deployment-nginx.md.

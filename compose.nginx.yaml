@@ -1,0 +1,16 @@
+# Optional production overlay for a host-level Nginx that already owns 80/443.
+# Use together with compose.production.yaml (Docker Compose >= 2.24.4).
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:${NGINX_UPSTREAM_PORT:-8088}:80"
+    environment:
+      NGINX_TRUSTED_PROXIES: ${NGINX_TRUSTED_PROXIES:?Set exact Docker host gateway IPs for Nginx}
+    volumes:
+      - ./infra/Caddyfile.nginx:/etc/caddy/Caddyfile:ro
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1/healthz]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 6

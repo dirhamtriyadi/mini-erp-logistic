@@ -6,6 +6,8 @@ Satu VPS Linux x86_64 dengan Docker Engine + Compose, domain mengarah ke IP VPS,
 
 CPU 2 core/RAM 4 GB adalah titik awal untuk beban kecil, bukan kapasitas terjamin. Pantau latensi, koneksi DB, disk backup, dan memori. Build dilakukan di runner CI agar VPS tidak terbebani.
 
+Jika port 80/443 sudah dipakai Nginx host, gunakan [panduan deployment di belakang Nginx](deployment-nginx.md) dan overlay `compose.nginx.yaml`. Jangan menghentikan layanan website lain.
+
 ## Setup awal VPS
 
 1. Buat user deployment dengan akses Docker dan direktori `/opt/mini-erp` yang dimilikinya. Akses Docker setara kemampuan administratif di host; gunakan akun khusus.

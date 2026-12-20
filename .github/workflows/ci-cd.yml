@@ -168,6 +168,6 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           ssh -p "$DEPLOY_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER_NAME@$DEPLOY_SERVER" 'mkdir -p /opt/mini-erp/infra'
-          scp -P "$DEPLOY_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes compose.production.yaml "$DEPLOY_USER_NAME@$DEPLOY_SERVER:/opt/mini-erp/"
-          scp -P "$DEPLOY_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes infra/Caddyfile infra/deploy.sh "$DEPLOY_USER_NAME@$DEPLOY_SERVER:/opt/mini-erp/infra/"
+          scp -P "$DEPLOY_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes compose.production.yaml compose.nginx.yaml "$DEPLOY_USER_NAME@$DEPLOY_SERVER:/opt/mini-erp/"
+          scp -P "$DEPLOY_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes infra/Caddyfile infra/Caddyfile.nginx infra/logistics.nginx.conf infra/deploy.sh "$DEPLOY_USER_NAME@$DEPLOY_SERVER:/opt/mini-erp/infra/"
           ssh -p "$DEPLOY_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER_NAME@$DEPLOY_SERVER" "API_IMAGE='$API_IMAGE' WEB_IMAGE='$WEB_IMAGE' bash /opt/mini-erp/infra/deploy.sh"
