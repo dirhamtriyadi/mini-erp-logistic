@@ -726,6 +726,14 @@ paths:
         in: query
         name: q
         type: string
+      - default: important
+        description: Important activity or all stored history (including legacy reads)
+        enum:
+        - important
+        - all
+        in: query
+        name: scope
+        type: string
       - description: Event kind
         enum:
         - request_started

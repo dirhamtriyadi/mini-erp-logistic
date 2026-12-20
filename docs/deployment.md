@@ -103,7 +103,7 @@ Kontrak sesi sekarang `{token,user:{user_id,name,phone,roles,permissions}}`; bac
 
 ## Upgrade nama project dan audit
 
-Project memakai nama Mini ERP dan deployment baru memakai `/opt/mini-erp`. Untuk instalasi lama, pertahankan `COMPOSE_PROJECT_NAME` existing agar tidak membuat volume database baru; rename source/image tidak memigrasikan volume. Jalankan migrasi 005 sebelum menjalankan backend baru. Sediakan kapasitas dan backup untuk audit seluruh request aplikasi, termasuk polling, bukan hanya data kendaraan. Panduan modul dan audit ada di `docs/backend-modules.md` dan `docs/audit-log.md`.
+Project memakai nama Mini ERP dan deployment baru memakai `/opt/mini-erp`. Untuk instalasi lama, pertahankan `COMPOSE_PROJECT_NAME` existing agar tidak membuat volume database baru; rename source/image tidak memigrasikan volume. Jalankan migrasi 005 sebelum menjalankan backend baru. Sediakan kapasitas dan backup untuk audit aktivitas penting dan perubahan data. Pembacaan rutin masuk log teknis API dengan rotasi Docker 3 × 10 MB; riwayat audit database tetap disimpan. Panduan modul dan audit ada di `docs/backend-modules.md` dan `docs/audit-log.md`.
 
 Frontend membaca `API_BASE_URL` saat runtime pada server Next.js. Gunakan origin tanpa slash akhir atau `/api/v1`, misalnya `https://domain.backend.com`. Dalam Compose, default `http://api:8080` memakai jaringan internal Docker; browser tetap mengakses proxy `/api/v1` pada domain frontend agar sesi cookie tetap same-origin. `API_INTERNAL_URL` masih diterima sebagai fallback untuk instalasi lama.
 

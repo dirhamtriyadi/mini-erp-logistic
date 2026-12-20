@@ -9,10 +9,11 @@ import VisitWorkspace from "@/features/operations/visit-workspace";
 import Registration from "@/features/operations/registration";
 import QRLookup from "@/features/operations/qr-lookup";
 import { clearCatalogCache } from "@/features/operations/catalog";
+import { useVisiblePolling } from "@/hooks/use-visible-polling";
 import { Eye, Play } from "lucide-react";
 import { RowActions } from "@/components/shared/row-actions";
 import { DetailDialog } from "@/components/shared/detail-dialog";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Truck,
   Warehouse,
@@ -72,6 +73,10 @@ export default function DashboardScreen() {
   const pathname = usePathname();
   const router = useRouter();
   const tab = pathname.split("/")[2] || "monitor";
+  const pollDashboard = tab === "monitor";
+  const pollVisits =
+    pollDashboard || (tab === "operations" && !pathname.split("/")[3]);
+  const principal = useRef<{ user: Principal; checkedAt: number } | null>(null);
   const setTab = (next: string) =>
     router.push(next === "monitor" ? "/" : `/admin/${next}`);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -83,48 +88,55 @@ export default function DashboardScreen() {
   useEffect(() => {
     api<Principal>("/me")
       .then((me) => {
+        principal.current = { user: me, checkedAt: Date.now() };
         setUser(me);
         setSigned(true);
       })
       .catch(() => setSigned(false));
   }, []);
-  const refresh = useCallback(async () => {
-    try {
-      const current = await api<Principal>("/me");
-      setUser(current);
-      const [d, v] = await Promise.all([
-        can(current, "dashboard.read")
-          ? api<Dashboard>("/admin/dashboard")
-          : Promise.resolve(null),
-        can(current, "visits.read") || can(current, "visits.read.own")
-          ? apiPage<Visit>(
-              `/visits?q=${encodeURIComponent(q)}${status ? `&status=${status}` : ""}&page=${page}&per_page=${size}&sort_by=${sort}&order=${order}`,
-            )
-          : Promise.resolve({ data: [], meta: { total: 0 } }),
-      ]);
-      setDashboard(d);
-      setVisits(v.data);
-      setTotal(v.meta.total);
-      setError("");
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 401) {
-        clearCatalogCache();
-        setSigned(false);
-        setUser(null);
-        return;
+  const refresh = useCallback(
+    async (refreshPrincipal = true) => {
+      try {
+        let current = principal.current?.user;
+        if (
+          !current ||
+          refreshPrincipal ||
+          Date.now() - (principal.current?.checkedAt ?? 0) >= 60000
+        ) {
+          current = await api<Principal>("/me");
+          principal.current = { user: current, checkedAt: Date.now() };
+          setUser(current);
+        }
+        const [d, v] = await Promise.all([
+          pollDashboard && can(current, "dashboard.read")
+            ? api<Dashboard>("/admin/dashboard")
+            : Promise.resolve(null),
+          pollVisits &&
+          (can(current, "visits.read") || can(current, "visits.read.own"))
+            ? apiPage<Visit>(
+                `/visits?q=${encodeURIComponent(q)}${status ? `&status=${status}` : ""}&page=${page}&per_page=${size}&sort_by=${sort}&order=${order}`,
+              )
+            : Promise.resolve({ data: [], meta: { total: 0 } }),
+        ]);
+        setDashboard(d);
+        setVisits(v.data);
+        setTotal(v.meta.total);
+        setError("");
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) {
+          clearCatalogCache();
+          principal.current = null;
+          setSigned(false);
+          setUser(null);
+          return;
+        }
+        setError((e as Error).message);
       }
-      setError((e as Error).message);
-    }
-  }, [q, status, page, size, sort, order]);
-  useEffect(() => {
-    if (!signed) return;
-    const timeout = setTimeout(() => void refresh(), 250);
-    const interval = setInterval(() => void refresh(), 10000);
-    return () => {
-      clearTimeout(timeout);
-      clearInterval(interval);
-    };
-  }, [signed, refresh]);
+    },
+    [q, status, page, size, sort, order, pollDashboard, pollVisits],
+  );
+  const poll = useCallback(() => refresh(false), [refresh]);
+  useVisiblePolling(poll, signed === true, pollVisits ? 10000 : 60000);
   if (signed === null)
     return (
       <main
@@ -144,6 +156,7 @@ export default function DashboardScreen() {
           setAudit("");
           setVisits([]);
           setDashboard(null);
+          principal.current = { user: me, checkedAt: Date.now() };
           setUser(me);
           setSigned(true);
           if (me.phone && pathname === "/") router.push("/admin/operations");
@@ -169,6 +182,7 @@ export default function DashboardScreen() {
         try {
           await api("/auth/logout", {});
           clearCatalogCache();
+          principal.current = null;
           setUser(null);
           setSelected(null);
           setVisits([]);
@@ -278,6 +292,7 @@ export default function DashboardScreen() {
         ) : tab === "password" ? (
           <PasswordForm
             done={() => {
+              principal.current = null;
               setSigned(false);
               setUser(null);
             }}

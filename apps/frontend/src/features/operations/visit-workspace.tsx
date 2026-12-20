@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useVisiblePolling } from "@/hooks/use-visible-polling";
 import { QRCodeSVG } from "qrcode.react";
 import { api, statuses, type Visit } from "@/lib/api";
 import { can, type Principal } from "@/lib/access";
@@ -73,23 +74,11 @@ export default function VisitWorkspace({
       if (generation === sequence.current) setBusy(false);
     }
   }, [id]);
-  useEffect(() => {
-    if (!readable) return;
-    const timer = setTimeout(() => void refresh(), 0);
-    return () => clearTimeout(timer);
-  }, [refresh, readable]);
-  useEffect(() => {
-    if (!readable) return;
-    const timer = setInterval(() => {
-      if (
-        document.visibilityState === "visible" &&
-        !document.activeElement?.closest("form") &&
-        !confirmation
-      )
-        void refresh();
-    }, 10000);
-    return () => clearInterval(timer);
-  }, [readable, confirmation, refresh]);
+  const poll = useCallback(async () => {
+    if (!document.activeElement?.closest("form") && !confirmation)
+      await refresh();
+  }, [confirmation, refresh]);
+  useVisiblePolling(poll, readable, 10000);
   const canAddLoads = can(user, "loads.add");
   // Catalog reads happen only for warehouse entry, never for every item selection.
   useEffect(() => {

@@ -48,6 +48,11 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
   api:
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
     # Rebuild from current source on up; cached layers keep unchanged builds fast.
     pull_policy: build
     build:

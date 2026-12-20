@@ -1,6 +1,7 @@
 package audit
 
 import (
+	"mini-erp/backend/internal/platform/audittrail"
 	"mini-erp/backend/internal/platform/httpx"
 	"mini-erp/backend/internal/platform/response"
 	"strconv"
@@ -22,6 +23,7 @@ import (
 // @Param sort_by query string false "Sort field" Enums(id,created_at,actor_id,status,resource) default(created_at)
 // @Param order query string false "Direction" Enums(asc,desc) default(desc)
 // @Param q query string false "Search action, actor name, attempted login subject, resource, request ID"
+// @Param scope query string false "Important activity or all stored history (including legacy reads)" Enums(important,all) default(important)
 // @Param kind query string false "Event kind" Enums(request_started,request_completed,data_change)
 // @Param actor_id query int false "Verified user ID"
 // @Param request_id query string false "Correlate a request and its changes"
@@ -34,11 +36,19 @@ import (
 // @Failure 400,401,403,500,503 {object} response.Envelope
 // @Router /api/v1/admin/activity-logs [get]
 func list(c *gin.Context, db *gorm.DB) {
-	opts, ok := httpx.ParseListQuery(c, httpx.Columns("activity_logs", "id", "created_at", "actor_id", "status", "resource"), "created_at", "desc", "kind", "actor_id", "request_id", "resource", "resource_id", "status", "from", "to")
+	opts, ok := httpx.ParseListQuery(c, httpx.Columns("activity_logs", "id", "created_at", "actor_id", "status", "resource"), "created_at", "desc", "scope", "kind", "actor_id", "request_id", "resource", "resource_id", "status", "from", "to")
 	if !ok {
 		return
 	}
 	query := db.Model(&ActivityLog{})
+	switch c.DefaultQuery("scope", "important") {
+	case "important":
+		query = query.Where(audittrail.ImportantHistory)
+	case "all":
+	default:
+		response.Error(c, 400, "Scope tidak valid", nil)
+		return
+	}
 	for _, key := range []string{"kind", "request_id", "resource", "resource_id"} {
 		if c.Query(key) != "" {
 			if len(c.Query(key)) > 128 {

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"fmt"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
@@ -180,5 +181,84 @@ func TestAuditUnavailableBlocksMutationPostgres(t *testing.T) {
 	db.Model(&catalog.Item{}).Where("code='BLOCKED'").Count(&n)
 	if n != 0 {
 		t.Fatal("mutation happened without audit")
+	}
+}
+
+// Routine reads must neither grow audit history nor hide important legacy events.
+func TestRoutineReadsAndLegacyAuditPostgres(t *testing.T) {
+	db, _, c, token := setup(t)
+	count := func() int64 {
+		t.Helper()
+		var n int64
+		if err := db.Model(&audit.ActivityLog{}).Count(&n).Error; err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	before := count()
+	for i := 0; i < 3; i++ {
+		for _, path := range []string{"/me", "/visits", "/admin/dashboard", "/admin/activity-logs", "/admin/activity-logs?scope=all"} {
+			c.request("GET", path, token, nil, 200)
+		}
+	}
+	if got := count(); got != before {
+		t.Fatalf("routine polling added %d audit rows", got-before)
+	}
+	// Successful export is a sensitive GET and must retain start + completion.
+	req := httptest.NewRequest("GET", "/api/v1/admin/report.xlsx?from=2026-12-20&to=2026-12-20", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	out := httptest.NewRecorder()
+	c.router.ServeHTTP(out, req)
+	if out.Code != 200 {
+		t.Fatalf("export failed: %d %s", out.Code, out.Body.String())
+	}
+	var export []audit.ActivityLog
+	if err := db.Where("request_id = ?", out.Header().Get("X-Request-ID")).Order("id").Find(&export).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(export) != 2 || export[0].Kind != "request_started" || export[1].Kind != "request_completed" || export[1].ActorID == nil {
+		t.Fatalf("export audit missing: %+v", export)
+	}
+	c.request("GET", "/me", "", nil, 401)
+	if got := count(); got != before+3 {
+		t.Fatalf("failed read was not recorded exactly once: %d", got-before)
+	}
+	statusOK, statusDenied := 200, 403
+	legacy := []audit.ActivityLog{
+		{Kind: "request_started", RequestID: "legacy-read", Action: "GET /api/v1/me", Method: "GET", Route: "/api/v1/me"},
+		{Kind: "request_completed", RequestID: "legacy-read", Action: "GET /api/v1/me", Method: "GET", Route: "/api/v1/me", Status: &statusOK},
+		{Kind: "request_completed", RequestID: "legacy-denied", Action: "GET /api/v1/me", Method: "GET", Route: "/api/v1/me", Status: &statusDenied},
+	}
+	if err := db.Create(&legacy).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		query string
+		want  int64
+	}{
+		{"request_id=legacy-read", 0},
+		{"scope=all&request_id=legacy-read", 2},
+		{"request_id=legacy-denied", 1},
+		{"scope=all&request_id=legacy-denied", 1},
+	} {
+		var result struct {
+			Meta struct{ Total int64 }
+			Data []audit.ActivityLog
+		}
+		if err := json.Unmarshal(c.request("GET", "/admin/activity-logs?"+tc.query, token, nil, 200), &result); err != nil {
+			t.Fatal(err)
+		}
+		if result.Meta.Total != tc.want || int64(len(result.Data)) != tc.want {
+			t.Fatalf("%s: got %d/%d want %d", tc.query, result.Meta.Total, len(result.Data), tc.want)
+		}
+	}
+	c.request("GET", fmt.Sprintf("/admin/activity-logs/%d", legacy[0].ID), token, nil, 200)
+	c.request("GET", "/admin/activity-logs?scope=invalid", token, nil, 400)
+	var stored int64
+	if err := db.Model(&audit.ActivityLog{}).Where("request_id LIKE 'legacy-%'").Count(&stored).Error; err != nil {
+		t.Fatal(err)
+	}
+	if stored != 3 {
+		t.Fatal("legacy audit history was modified")
 	}
 }

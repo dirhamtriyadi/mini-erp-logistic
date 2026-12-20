@@ -13,6 +13,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 const schema = z.object({
   q: z.string().max(100),
   kind: z.string(),
+  scope: z.enum(["important", "all"]),
   resource: z.string().max(128),
   actor_id: z.string().regex(/^\d*$/, "ID harus angka"),
   request_id: z.string().max(128),
@@ -25,6 +26,7 @@ type Filters = z.infer<typeof schema>;
 const defaults: Filters = {
   q: "",
   kind: "",
+  scope: "important",
   resource: "",
   actor_id: "",
   request_id: "",
@@ -104,8 +106,10 @@ export default function ActivityLog() {
       <CardHeader>
         <CardTitle>Audit aktivitas sistem</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Telusuri pelaku, hasil permintaan, dan perubahan data. Gunakan request
-          ID untuk menghubungkan kejadian yang sama.
+          Telusuri perubahan data, login, ekspor, dan permintaan gagal.
+          Pembacaan rutin tidak menambah audit. Pilih seluruh riwayat untuk
+          melihat log lama, lalu gunakan request ID untuk menghubungkan kejadian
+          yang sama.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -125,6 +129,16 @@ export default function ActivityLog() {
               {...form.register("q")}
               placeholder="Nama pelaku atau aksi"
             />
+          </label>
+          <label>
+            Cakupan
+            <select
+              className="w-full rounded border p-2"
+              {...form.register("scope")}
+            >
+              <option value="important">Aktivitas penting</option>
+              <option value="all">Seluruh riwayat tersimpan</option>
+            </select>
           </label>
           <label>
             Jenis

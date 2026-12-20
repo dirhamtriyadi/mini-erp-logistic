@@ -37,6 +37,11 @@ services:
       db: { condition: service_healthy }
     profiles: [tools]
   api:
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
     image: ${API_IMAGE:?Set API_IMAGE}
     restart: unless-stopped
     environment: *api-env

@@ -114,3 +114,10 @@ Seluruh `go test -race ./...` lulus setelah perbaikan, termasuk HTTP API. Databa
 Ditambahkan compose.nginx.yaml, Caddyfile.nginx, dan virtual host bootstrap logistics.nginx.conf. Caddy hanya dipublikasikan pada 127.0.0.1:8088; Nginx host menangani domain/TLS. Script deploy memilih overlay melalui DEPLOY_PROXY=nginx di .env server, termasuk rollback, dan workflow menyalin konfigurasi baru. Audit memakai alamat klien dari gateway Nginx yang ditetapkan secara eksplisit.
 
 Validasi yang dijalankan: konfigurasi Caddy valid; nginx -t di container sementara lulus; hasil merge Compose dipastikan hanya memiliki satu published port Caddy pada loopback 8088 dan memilih file konfigurasi yang benar; bash -n script deploy/workflow dan git diff --check lulus. Tidak ada perubahan atau restart Nginx di VPS, penerbitan sertifikat, atau pengujian browser/Android pada server pengguna. Aktivasi VPS memerlukan langkah di deployment-nginx.md.
+
+## Audit noise and visible-page polling (2026-12-20)
+
+- Backend `go test -race ./...` passed with PostgreSQL 17 in an isolated temporary container/schema; production data was not used. New coverage verifies successful routine reads add zero audit rows, exports retain correlated start/result events, failed reads remain logged, and both audit scopes preserve immutable legacy history. Existing mutation, denial, credential redaction, transaction rollback, and concurrency tests passed.
+- `go vet ./...`, Swagger generation, frontend TypeScript/ESLint, and Next.js production build passed.
+- Headless Chromium with API fixtures verified default important/all scope selection, no dashboard/queue calls on the audit page, dashboard/queue-specific polling, cached principal refresh, no polling requests while hidden, and immediate refresh when visible. No Android emulator was run.
+- Merged production + Nginx Compose configuration validated using dummy settings. API technical log rotation is 3 × 10 MB with Docker local logging; database audit history is not deleted. No new migration or environment variable is required.

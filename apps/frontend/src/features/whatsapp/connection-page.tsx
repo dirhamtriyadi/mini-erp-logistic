@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { useVisiblePolling } from "@/hooks/use-visible-polling";
 import { QRCodeSVG } from "qrcode.react";
 import { api, ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -64,17 +65,7 @@ export default function WhatsAppConnection() {
       }
     }
   }, []);
-  useEffect(() => {
-    if (denied) return;
-    const initial = setTimeout(() => void refresh(), 0);
-    const poll = setInterval(() => {
-      if (document.visibilityState === "visible") void refresh();
-    }, 3000);
-    return () => {
-      clearTimeout(initial);
-      clearInterval(poll);
-    };
-  }, [refresh, denied]);
+  useVisiblePolling(refresh, !denied, 3000);
   async function action(name: "connect" | "logout") {
     if (mutation.current) return;
     mutation.current = true;

@@ -81,6 +81,17 @@ const docTemplate = `{
                     },
                     {
                         "enum": [
+                            "important",
+                            "all"
+                        ],
+                        "type": "string",
+                        "default": "important",
+                        "description": "Important activity or all stored history (including legacy reads)",
+                        "name": "scope",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
                             "request_started",
                             "request_completed",
                             "data_change"
