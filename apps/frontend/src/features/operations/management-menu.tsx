@@ -48,7 +48,7 @@ export default function ManagementMenu({
     ...(can(user, resource + ".delete")
       ? [
           {
-            label: "Hapus ke Sampah",
+            label: "Hapus",
             icon: Trash2,
             destructive: true,
             onSelect: () => {
@@ -72,7 +72,7 @@ export default function ManagementMenu({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Pindahkan ke Sampah?</AlertDialogTitle>
+            <AlertDialogTitle>Hapus data?</AlertDialogTitle>
             <AlertDialogDescription>
               {label}. Data dapat dipulihkan dari Sampah. Penghapusan transaksi
               bukan pencatatan kendaraan keluar. Riwayat audit tetap disimpan.
@@ -114,7 +114,7 @@ export default function ManagementMenu({
                 }
               }}
             >
-              {busy ? "Memproses…" : "Hapus ke Sampah"}
+              {busy ? "Memproses…" : "Hapus"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
