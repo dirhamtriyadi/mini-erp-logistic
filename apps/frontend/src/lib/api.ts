@@ -91,7 +91,22 @@ export async function apiAll<T>(path: string): Promise<T[]> {
   }
   throw new Error("Daftar pilihan terlalu besar untuk dimuat.");
 }
+export type WeightComparison = {
+  expected_net_weight: number | null;
+  actual_net_weight: number | null;
+  difference: number | null;
+  status:
+    | "no_loads"
+    | "missing_reference"
+    | "not_weighed"
+    | "equal"
+    | "over"
+    | "under"
+    | "cancelled";
+  missing_reference_count: number;
+};
 export type Visit = {
+  weight_comparison?: WeightComparison;
   driver_session_id?: string;
   id: string;
   queue_number: string;
@@ -109,6 +124,7 @@ export type Visit = {
     id: number;
     qty: number;
     unit: string;
+    unit_weight_kg?: number | null;
     item: { id: number; name: string };
   }[];
   weighing?: {

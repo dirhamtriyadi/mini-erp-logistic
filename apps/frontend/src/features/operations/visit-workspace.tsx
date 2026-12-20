@@ -9,6 +9,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { api, statuses, canExit, vehicleQR, type Visit } from "@/lib/api";
 import { can, type Principal } from "@/lib/access";
 import { itemsFor, type Item } from "./catalog";
+import WeightComparisonPanel from "./weight-comparison";
 import CancellationPanel from "./cancellation-panel";
 import OperationForm from "./operation-form";
 import VisitHistory from "@/features/dashboard/visit-history";
@@ -266,6 +267,7 @@ export default function VisitWorkspace({
                       <th className="p-2">Barang</th>
                       <th className="p-2">Qty</th>
                       <th className="p-2">Satuan</th>
+                      <th className="p-2">Berat / satuan (kg)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -275,6 +277,9 @@ export default function VisitWorkspace({
                         <td className="p-2">{load.item.name}</td>
                         <td className="p-2">{load.qty}</td>
                         <td className="p-2">{load.unit}</td>
+                        <td className="p-2">
+                          {load.unit_weight_kg ?? "Belum ada acuan"}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -285,6 +290,7 @@ export default function VisitWorkspace({
               )}
             </CardContent>
           </Card>
+          <WeightComparisonPanel comparison={visit.weight_comparison} />
           <CancellationPanel
             visit={visit}
             user={user}

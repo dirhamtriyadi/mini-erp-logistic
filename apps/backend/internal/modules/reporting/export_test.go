@@ -59,3 +59,23 @@ func TestCancelledWorkbookKeepsOriginalAndReturnedQuantities(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkbookWeightComparison(t *testing.T) {
+	weight := 12.5
+	rows := []visits.Visit{{ID: "weight", Loads: []visits.Load{{Qty: 100, UnitWeightKG: &weight}}, Weighing: &visits.Weighing{NetWeight: 1270}}, {ID: "missing", Loads: []visits.Load{{Qty: 100}}, Weighing: &visits.Weighing{NetWeight: 1270}}}
+	data, err := buildWorkbook(rows, nil, nil, time.UTC)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := excelize.OpenReader(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	for _, c := range []struct{ sheet, cell, want string }{{"Kunjungan", "AJ2", "1250"}, {"Kunjungan", "AK2", "20"}, {"Kunjungan", "AL2", "Lebih"}, {"Muatan", "M2", "12.5"}, {"Kunjungan", "AJ3", ""}, {"Kunjungan", "AK3", ""}, {"Kunjungan", "AL3", "Acuan belum lengkap"}} {
+		got, err := f.GetCellValue(c.sheet, c.cell)
+		if err != nil || got != c.want {
+			t.Fatalf("%s %s got %q want %q %v", c.sheet, c.cell, got, c.want, err)
+		}
+	}
+}

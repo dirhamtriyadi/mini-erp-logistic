@@ -4,6 +4,7 @@ export type Item = {
   code: string;
   name: string;
   unit: string;
+  unit_weight_kg?: number | null;
   active: boolean;
 };
 export type Expedition = { id: number; name: string };

@@ -1,6 +1,8 @@
 package catalog
 
 import (
+	"gorm.io/gorm"
+	"math"
 	"mini-erp/backend/internal/platform/httpx"
 	"mini-erp/backend/internal/platform/response"
 	"strconv"
@@ -17,7 +19,7 @@ import (
 // @Security BearerAuth
 // @Param page query int false "Page number" default(1) minimum(1) maximum(1000000)
 // @Param per_page query int false "Records per page" default(50) minimum(1) maximum(100)
-// @Param sort_by query string false "Allowed sort field; ID is the stable tie-breaker" Enums(id,code,name,unit,active) default(name)
+// @Param sort_by query string false "Allowed sort field; ID is the stable tie-breaker" Enums(id,code,name,unit,active,unit_weight_kg) default(name)
 // @Param order query string false "Sort direction" Enums(asc,desc) default(asc)
 // @Param q query string false "Literal case-insensitive search; max 100 bytes"
 // @Param active query bool false "Filter by active state"
@@ -35,7 +37,7 @@ import (
 // @Failure 503 {object} response.Envelope
 // @Router /api/v1/items [get]
 func (a API) items(c *gin.Context) {
-	o, ok := httpx.ParseListQuery(c, httpx.Columns("items", "id", "code", "name", "unit", "active"), "name", "asc", "active")
+	o, ok := httpx.ParseListQuery(c, httpx.Columns("items", "id", "code", "name", "unit", "active", "unit_weight_kg"), "name", "asc", "active")
 	if !ok {
 		return
 	}
@@ -161,7 +163,15 @@ func (a API) updateItem(c *gin.Context) {
 	if !a.Bind(c, &in) {
 		return
 	}
+	if !validUnitWeight(c, in.UnitWeightKG) {
+		return
+	}
 	values := map[string]any{}
+	if in.UnitWeightKG != nil {
+		values["unit_weight_kg"] = *in.UnitWeightKG
+	} else if in.Unit != nil {
+		values["unit_weight_kg"] = gorm.Expr("CASE WHEN unit = ? THEN unit_weight_kg ELSE NULL END", *in.Unit)
+	}
 	if in.Code != nil {
 		values["code"] = *in.Code
 	}
@@ -299,7 +309,10 @@ func (a API) createItem(c *gin.Context) {
 	if !a.Bind(c, &in) {
 		return
 	}
-	row := Item{Code: in.Code, Name: in.Name, Unit: in.Unit, Active: true}
+	if !validUnitWeight(c, in.UnitWeightKG) {
+		return
+	}
+	row := Item{Code: in.Code, Name: in.Name, Unit: in.Unit, Active: true, UnitWeightKG: in.UnitWeightKG}
 	if err := a.DB.Create(&row).Error; err != nil {
 		httpx.Fail(c, err)
 		return
@@ -341,4 +354,12 @@ func (a API) createExpedition(c *gin.Context) {
 		return
 	}
 	response.Created(c, "/api/v1/expeditions/"+strconv.FormatUint(uint64(row.ID), 10), row)
+}
+
+func validUnitWeight(c *gin.Context, value *float64) bool {
+	if value != nil && (math.IsNaN(*value) || math.IsInf(*value, 0) || *value <= 0 || *value >= 1e11 || math.Abs(*value*1000-math.Round(*value*1000)) > 0.0001) {
+		response.Error(c, 422, "Berat per satuan harus positif dalam kg, maksimal 3 desimal", nil)
+		return false
+	}
+	return true
 }

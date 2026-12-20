@@ -27,8 +27,8 @@ func buildWorkbook(rows []visits.Visit, revisions []ReportRevision, events []vis
 		}
 	}
 	data := map[string][][]any{
-		"Kunjungan": {{"ID kunjungan", "Antrian", "Nopol", "Supir", "No HP", "Ekspedisi", "Status", "Daftar (WIB)", "Kosong (kg)", "Isi (kg)", "Netto (kg)", "Timbang (WIB)", "Petugas timbang ID", "Keluar (WIB)", "Satpam ID", "Nama satpam", "Hasil kunjungan", "Masuk (WIB)", "Satpam masuk", "Alasan batal", "Pengaju", "Pengajuan (WIB)", "Konfirmasi kosong", "Petugas pemeriksaan", "Catatan pemeriksaan", "Persetujuan lama (WIB)", "Penyetuju lama", "Catatan persetujuan lama", "Pengecualian timbang", "Timbang kosong batal (kg)", "Petugas timbang batal", "Timbang batal (WIB)", "Batal (WIB)", "Petugas pembatal", "Petugas pembatal ID"}},
-		"Muatan":    {{"ID kunjungan", "Antrian", "Nopol", "ID muatan", "Kode barang", "Nama barang", "Qty", "Satuan", "Dibuat (WIB)", "Diperbarui (WIB)", "Qty dikembalikan", "Qty keluar"}},
+		"Kunjungan": {{"ID kunjungan", "Antrian", "Nopol", "Supir", "No HP", "Ekspedisi", "Status", "Daftar (WIB)", "Kosong (kg)", "Isi (kg)", "Netto (kg)", "Timbang (WIB)", "Petugas timbang ID", "Keluar (WIB)", "Satpam ID", "Nama satpam", "Hasil kunjungan", "Masuk (WIB)", "Satpam masuk", "Alasan batal", "Pengaju", "Pengajuan (WIB)", "Konfirmasi kosong", "Petugas pemeriksaan", "Catatan pemeriksaan", "Persetujuan lama (WIB)", "Penyetuju lama", "Catatan persetujuan lama", "Pengecualian timbang", "Timbang kosong batal (kg)", "Petugas timbang batal", "Timbang batal (WIB)", "Batal (WIB)", "Petugas pembatal", "Petugas pembatal ID", "Netto seharusnya (kg)", "Selisih netto (kg)", "Perbandingan netto", "Muatan tanpa acuan"}},
+		"Muatan":    {{"ID kunjungan", "Antrian", "Nopol", "ID muatan", "Kode barang", "Nama barang", "Qty", "Satuan", "Dibuat (WIB)", "Diperbarui (WIB)", "Qty dikembalikan", "Qty keluar", "Berat acuan per satuan (kg)"}},
 		"Revisi":    {{"ID kunjungan", "Antrian", "ID revisi", "ID muatan", "Barang", "Satuan", "Qty lama", "Qty baru", "Petugas ID", "Nama petugas", "Alasan", "Tanggal (WIB)"}},
 		"Riwayat":   {{"ID kunjungan", "Antrian", "ID aktivitas", "Aktor", "Aktivitas", "Tanggal (WIB)"}},
 	}
@@ -71,9 +71,22 @@ func buildWorkbook(rows []visits.Visit, revisions []ReportRevision, events []vis
 			}
 		}
 		line = append(line, extra...)
+		comparison := visits.CompareWeight(v)
+		var expected, difference any
+		if comparison.ExpectedNetWeight != nil {
+			expected = *comparison.ExpectedNetWeight
+		}
+		if comparison.Difference != nil {
+			difference = *comparison.Difference
+		}
+		line = append(line, expected, difference, map[string]string{"equal": "Sesuai", "over": "Lebih", "under": "Kurang", "missing_reference": "Acuan belum lengkap", "not_weighed": "Belum ditimbang", "no_loads": "Belum ada muatan", "cancelled": "Batal"}[comparison.Status], comparison.MissingReferenceCount)
 		data["Kunjungan"] = append(data["Kunjungan"], line)
 		for _, l := range v.Loads {
-			data["Muatan"] = append(data["Muatan"], []any{v.ID, v.QueueNumber, visits.FormatPlate(v.Vehicle.Plate), l.ID, l.Item.Code, l.Item.Name, l.Qty, l.Unit, date(l.CreatedAt), date(l.UpdatedAt), returned[l.ID], shipped(v, l, returned[l.ID])})
+			var weight any
+			if l.UnitWeightKG != nil {
+				weight = *l.UnitWeightKG
+			}
+			data["Muatan"] = append(data["Muatan"], []any{v.ID, v.QueueNumber, visits.FormatPlate(v.Vehicle.Plate), l.ID, l.Item.Code, l.Item.Name, l.Qty, l.Unit, date(l.CreatedAt), date(l.UpdatedAt), returned[l.ID], shipped(v, l, returned[l.ID]), weight})
 		}
 	}
 	for _, r := range revisions {
@@ -93,7 +106,7 @@ func buildWorkbook(rows []visits.Visit, revisions []ReportRevision, events []vis
 				return nil, err
 			}
 		}
-		if err := f.SetColWidth(name, "A", "AI", 22); err != nil {
+		if err := f.SetColWidth(name, "A", "AM", 22); err != nil {
 			return nil, err
 		}
 	}

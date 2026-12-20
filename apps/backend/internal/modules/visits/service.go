@@ -120,7 +120,7 @@ func (v Visits) AddLoad(id string, user, itemID uint, qty float64) error {
 		if err := tx.Clauses(clause.Locking{Strength: "SHARE"}).First(&item, "id = ? AND active = true", itemID).Error; err != nil {
 			return err
 		}
-		return tx.Create(&Load{VisitID: id, ItemID: item.ID, Qty: qty, Unit: item.Unit}).Error
+		return tx.Create(&Load{VisitID: id, ItemID: item.ID, Qty: qty, Unit: item.Unit, UnitWeightKG: item.UnitWeightKG}).Error
 	})
 }
 

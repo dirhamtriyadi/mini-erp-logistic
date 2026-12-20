@@ -22,14 +22,15 @@ type Vehicle struct {
 }
 
 type Visit struct {
-	DeletedAt                    gorm.DeletedAt `json:"deleted_at"`
-	ChangeReason                 string         `json:"change_reason"`
-	PlateAtEntry                 string         `json:"plate_at_entry"`
-	ExpeditionNameAtEntry        string         `json:"expedition_name_at_entry"`
-	Outcome                      string         `json:"outcome"`
-	GateEntry                    *GateEntry     `json:"gate_entry"`
-	Cancellation                 *Cancellation  `json:"cancellation"`
-	CancellationWeighingRequired bool           `json:"cancellation_weighing_required" gorm:"-"`
+	WeightComparison             *WeightComparison `json:"weight_comparison,omitempty" gorm:"-"`
+	DeletedAt                    gorm.DeletedAt    `json:"deleted_at"`
+	ChangeReason                 string            `json:"change_reason"`
+	PlateAtEntry                 string            `json:"plate_at_entry"`
+	ExpeditionNameAtEntry        string            `json:"expedition_name_at_entry"`
+	Outcome                      string            `json:"outcome"`
+	GateEntry                    *GateEntry        `json:"gate_entry"`
+	Cancellation                 *Cancellation     `json:"cancellation"`
+	CancellationWeighingRequired bool              `json:"cancellation_weighing_required" gorm:"-"`
 
 	DriverSessionID *string            `json:"driver_session_id,omitempty" gorm:"type:uuid"`
 	ID              string             `json:"id" gorm:"type:uuid"`
@@ -48,14 +49,15 @@ type Visit struct {
 }
 
 type Load struct {
-	ID        uint         `json:"id"`
-	VisitID   string       `json:"visit_id" gorm:"type:uuid"`
-	ItemID    uint         `json:"item_id"`
-	Item      catalog.Item `json:"item"`
-	Qty       float64      `json:"qty"`
-	Unit      string       `json:"unit"`
-	CreatedAt time.Time    `json:"created_at"`
-	UpdatedAt time.Time    `json:"updated_at"`
+	UnitWeightKG *float64     `json:"unit_weight_kg"`
+	ID           uint         `json:"id"`
+	VisitID      string       `json:"visit_id" gorm:"type:uuid"`
+	ItemID       uint         `json:"item_id"`
+	Item         catalog.Item `json:"item"`
+	Qty          float64      `json:"qty"`
+	Unit         string       `json:"unit"`
+	CreatedAt    time.Time    `json:"created_at"`
+	UpdatedAt    time.Time    `json:"updated_at"`
 }
 
 type LoadRevision struct {
@@ -154,6 +156,10 @@ type LoadReturn struct {
 }
 
 func (v *Visit) AfterFind(tx *gorm.DB) error {
+	if v.Loads != nil {
+		comparison := CompareWeight(*v)
+		v.WeightComparison = &comparison
+	}
 	// Compatibility field: cancelled empty vehicles never require weighing.
 	v.CancellationWeighingRequired = false
 	if v.Vehicle.ID != 0 && v.PlateAtEntry != "" {

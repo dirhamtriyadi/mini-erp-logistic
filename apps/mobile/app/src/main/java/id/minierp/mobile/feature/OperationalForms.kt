@@ -44,6 +44,7 @@ fun WarehouseForm(vm: OperationsViewModel, state: OperationsState) {
     val loads = state.selected?.loads.orEmpty()
     if (state.can("loads.add")) FormSection("Tambah muatan", "Pilih barang dan masukkan jumlah yang dimuat.") {
         Choice("Barang", state.items.map { it.id to it.name }, item, enabled = !state.busy) { item = it }
+        item?.let {id-> val chosen=state.items.find{it.id==id};Text("Berat acuan: ${chosen?.unit_weight_kg?.let { "$it kg/${chosen.unit}" } ?: "belum diisi"}") }
         Field("Qty", qty, keyboard = KeyboardType.Decimal, icon = Icons.Outlined.Inventory2, enabled = !state.busy) { qty = it }
         Text("Satuan: ${state.items.find { it.id == item }?.unit ?: "Pilih barang terlebih dahulu"}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button(onClick = { val value = number(qty); if (value != null && item != null) vm.action("loads", mapOf("item_id" to item!!, "qty" to value)) }, enabled = !state.busy && item != null && number(qty) != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Simpan muatan") }
@@ -62,7 +63,7 @@ fun WarehouseForm(vm: OperationsViewModel, state: OperationsState) {
 }
 
 @Composable
-fun WeighForm(vm: OperationsViewModel, busy: Boolean) {
+fun WeighForm(vm: OperationsViewModel, busy: Boolean, expected:Double?=null) {
     var empty by rememberSaveable { mutableStateOf("") }
     var loaded by rememberSaveable { mutableStateOf("") }
     val a = number(empty)
@@ -74,6 +75,7 @@ fun WeighForm(vm: OperationsViewModel, busy: Boolean) {
         Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { Text("Berat netto", style = MaterialTheme.typography.labelLarge); Text(if (valid) "${java.math.BigDecimal.valueOf(b!!).subtract(java.math.BigDecimal.valueOf(a!!)).stripTrailingZeros().toPlainString()} kg" else "—", style = MaterialTheme.typography.headlineMedium) }
         }
+        if(expected!=null) {Text("Netto seharusnya: ${weightKG(expected)}");if(valid)Text(weightDifference(kotlin.math.round((b!!-a!!-expected)*1000)/1000))}
         if (a != null && b != null && b <= a) Text("Berat isi harus lebih besar dari berat kosong.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         Button(onClick = { if (valid) vm.action("weigh", mapOf("empty_weight" to a!!, "loaded_weight" to b!!)) }, enabled = !busy && valid, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Simpan timbang") }
     }

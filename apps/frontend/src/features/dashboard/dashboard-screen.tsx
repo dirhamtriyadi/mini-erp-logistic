@@ -1,6 +1,7 @@
 "use client";
 import { formatPlate } from "@/lib/plate";
 import { usePathname, useRouter } from "next/navigation";
+import WeightComparisonPanel from "@/features/operations/weight-comparison";
 import VisitHistory from "./visit-history";
 import TrashPage from "@/features/trash/trash-page";
 import OperationalCharts from "./operational-charts";
@@ -703,6 +704,9 @@ export default function DashboardScreen() {
                       {l.item.name}: {l.qty} {l.unit}
                     </p>
                   ))}
+                  <WeightComparisonPanel
+                    comparison={selected.weight_comparison}
+                  />
                   {selected.weighing && (
                     <dl className="grid gap-2 sm:grid-cols-3">
                       <div>

@@ -1,9 +1,10 @@
 package catalog
 
 type CreateItemInput struct {
-	Code string `json:"code" validate:"required,max=30"`
-	Name string `json:"name" validate:"required,max=100"`
-	Unit string `json:"unit" validate:"required,max=30"`
+	UnitWeightKG *float64 `json:"unit_weight_kg" validate:"omitempty,gt=0,lt=100000000000"`
+	Code         string   `json:"code" validate:"required,max=30"`
+	Name         string   `json:"name" validate:"required,max=100"`
+	Unit         string   `json:"unit" validate:"required,max=30"`
 }
 
 type CreateExpeditionInput struct {
@@ -13,10 +14,11 @@ type CreateExpeditionInput struct {
 }
 
 type UpdateItemInput struct {
-	Code   *string `json:"code" validate:"omitempty,min=1,max=30"`
-	Name   *string `json:"name" validate:"omitempty,min=1,max=100"`
-	Unit   *string `json:"unit" validate:"omitempty,min=1,max=30"`
-	Active *bool   `json:"active"`
+	UnitWeightKG *float64 `json:"unit_weight_kg" validate:"omitempty,gt=0,lt=100000000000"`
+	Code         *string  `json:"code" validate:"omitempty,min=1,max=30"`
+	Name         *string  `json:"name" validate:"omitempty,min=1,max=100"`
+	Unit         *string  `json:"unit" validate:"omitempty,min=1,max=30"`
+	Active       *bool    `json:"active"`
 }
 
 type UpdateExpeditionInput struct {

@@ -61,8 +61,9 @@ fun DetailScreen(vm: OperationsViewModel, state: OperationsState, modifier: Modi
         CancellationSection(vm, state, visit)
         FormSection("Data muatan", "${visit.loads.orEmpty().size} jenis muatan") {
             if (visit.loads.isNullOrEmpty()) Text("Belum ada muatan yang dicatat.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            visit.loads.orEmpty().forEach { load -> InfoRow(load.item.name, "${load.qty} ${load.unit}", Icons.Outlined.Inventory2) }
+            visit.loads.orEmpty().forEach { load -> InfoRow(load.item.name, "${load.qty} ${load.unit} · acuan ${load.unit_weight_kg?.let { "$it kg/${load.unit}" } ?: "belum tersedia"}", Icons.Outlined.Inventory2) }
         }
+        WeightComparisonSection(visit.weight_comparison)
         visit.weighing?.let { weighing -> FormSection(if (visit.cancellation != null) "Timbang sebelum pembatalan" else "Hasil timbang") {
             InfoRow("Berat kosong", "${weighing.empty_weight} kg")
             InfoRow("Berat isi", "${weighing.loaded_weight} kg")
@@ -71,7 +72,7 @@ fun DetailScreen(vm: OperationsViewModel, state: OperationsState, modifier: Modi
         } }
         if (visit.status == "queued" && state.can("loads.start")) Button(onClick = { vm.action("start") }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Icon(Icons.Outlined.Inventory2, null); Spacer(Modifier.width(8.dp)); Text("Mulai muat") }
         if (visit.status == "loading") WarehouseForm(vm, state)
-        if (state.can("weighings.create") && visit.status == "loaded") WeighForm(vm, state.busy)
+        if (state.can("weighings.create") && visit.status == "loaded") WeighForm(vm, state.busy, visit.weight_comparison?.expected_net_weight)
         if (state.can("gate_out.create")) GateSection(vm, state, visit)
         visit.gate_out?.let { FormSection("Riwayat keluar") { InfoRow("Waktu", it.created_at); InfoRow("Satpam", it.user_name, Icons.Outlined.VerifiedUser) } }
     }

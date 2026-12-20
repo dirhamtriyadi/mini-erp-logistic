@@ -8,7 +8,7 @@ const entries = [
     key: "items",
     title: "Barang",
     description:
-      "Kelola kode barang, satuan, dan status ketersediaan untuk proses muat.",
+      "Kelola kode barang, satuan, berat per satuan, dan status ketersediaan untuk proses muat.",
     icon: Package,
   },
   {

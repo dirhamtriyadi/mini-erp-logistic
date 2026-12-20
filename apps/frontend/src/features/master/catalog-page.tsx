@@ -16,6 +16,7 @@ type RecordData = {
   name: string;
   code?: string;
   unit?: string;
+  unit_weight_kg?: number | null;
   active?: boolean;
   address?: string;
   phone?: string;
@@ -25,6 +26,7 @@ const schema = z.object({
   code: z.string().trim().max(30),
   unit: z.string().trim().max(30),
   active: z.boolean(),
+  unit_weight_kg: z.string().trim(),
   address: z.string().trim().max(500),
   phone: z.string().trim().max(30),
 });
@@ -41,6 +43,17 @@ function CatalogForm({
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(
       schema.superRefine((v, ctx) => {
+        if (
+          kind === "items" &&
+          (!/^\d+(?:[.,]\d{1,3})?$/.test(v.unit_weight_kg) ||
+            Number(v.unit_weight_kg.replace(",", ".")) <= 0 ||
+            Number(v.unit_weight_kg.replace(",", ".")) >= 1e11)
+        )
+          ctx.addIssue({
+            code: "custom",
+            path: ["unit_weight_kg"],
+            message: "Isi berat positif dalam kg, maksimal 3 desimal",
+          });
         if (kind === "items")
           for (const key of ["code", "unit"] as const)
             if (!v[key])
@@ -56,18 +69,20 @@ function CatalogForm({
       code: row?.code ?? "",
       unit: row?.unit ?? "",
       active: row?.active ?? true,
+      unit_weight_kg: row?.unit_weight_kg?.toString() ?? "",
       address: row?.address ?? "",
       phone: row?.phone ?? "",
     },
   });
   const fields =
     kind === "items"
-      ? (["code", "name", "unit"] as const)
+      ? (["code", "name", "unit", "unit_weight_kg"] as const)
       : (["name", "address", "phone"] as const);
   const labels = {
     name: "Nama",
     code: "Kode barang",
     unit: "Satuan",
+    unit_weight_kg: "Berat per satuan (kg)",
     address: "Alamat",
     phone: "Telepon",
   };
@@ -83,6 +98,9 @@ function CatalogForm({
                   code: values.code,
                   name: values.name,
                   unit: values.unit,
+                  unit_weight_kg: Number(
+                    values.unit_weight_kg.replace(",", "."),
+                  ),
                   ...(row ? { active: values.active } : {}),
                 }
               : {
@@ -105,12 +123,22 @@ function CatalogForm({
       {fields.map((field) => (
         <label key={field}>
           {labels[field]}
-          <Input aria-label={labels[field]} {...form.register(field)} />
+          <Input
+            aria-label={labels[field]}
+            inputMode={field === "unit_weight_kg" ? "decimal" : undefined}
+            {...form.register(field)}
+          />
           <span className="text-sm text-destructive">
             {form.formState.errors[field]?.message}
           </span>
         </label>
       ))}
+      {kind === "items" && (
+        <p className="text-sm text-muted-foreground">
+          Contoh: satuan Karton dengan berat 12,5 berarti 12,5 kg per karton.
+          Berat disimpan sebagai acuan saat muatan ditambahkan.
+        </p>
+      )}
       {kind === "items" && row && (
         <label className="flex items-center gap-2">
           <input type="checkbox" {...form.register("active")} />
@@ -144,6 +172,7 @@ export default function CatalogPage({
           ? [
               { value: "code", label: "Kode" },
               { value: "unit", label: "Satuan" },
+              { value: "unit_weight_kg", label: "Berat per satuan" },
             ]
           : []),
       ]}
@@ -153,6 +182,13 @@ export default function CatalogPage({
               { label: "Kode", render: (r) => r.code },
               { label: "Nama", render: (r) => r.name },
               { label: "Satuan", render: (r) => r.unit },
+              {
+                label: "Berat / satuan",
+                render: (r) =>
+                  r.unit_weight_kg == null
+                    ? "Belum diisi"
+                    : `${r.unit_weight_kg} kg / ${r.unit}`,
+              },
               {
                 label: "Status",
                 render: (r) => (
@@ -183,6 +219,12 @@ export default function CatalogPage({
                 </dd>
               </div>
               <div>
+                <dt className="text-muted-foreground">Berat per satuan</dt>
+                <dd>
+                  {r.unit_weight_kg == null
+                    ? "Belum diisi"
+                    : `${r.unit_weight_kg} kg / ${r.unit}`}
+                </dd>
                 <dt className="text-muted-foreground">Status</dt>
                 <dd>{r.active ? "Aktif" : "Nonaktif"}</dd>
               </div>

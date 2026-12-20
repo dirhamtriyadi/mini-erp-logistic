@@ -39,7 +39,7 @@ def request(path, payload=None, token=None, method=None, expected=200):
 suffix = uuid.uuid4().hex[:8]
 admin = request("/auth/login", {"username": "admin", "password": "SetupAdmin123!"})["token"]
 expedition = request("/admin/expeditions", {"name": "Smoke Expedition"}, admin, expected=201)
-item = request("/admin/items", {"code": suffix, "name": "Barang A", "unit": "Karton"}, admin, expected=201)
+item = request("/admin/items", {"code": suffix, "name": "Barang A", "unit": "Karton", "unit_weight_kg": 12.5}, admin, expected=201)
 page = request("/items?per_page=1&sort_by=name&order=desc", token=admin)
 assert page["meta"]["per_page"] == 1 and len(page["data"]) == 1
 assert "last" in page["links"]
@@ -74,6 +74,8 @@ request(path + "/loads/" + str(load["id"]),
 request(path + "/complete", {}, staff["gudang"])
 visit = request(path + "/weigh", {"empty_weight": 4000.125, "loaded_weight": 6000.5}, staff["timbang"], expected=201)
 assert visit["net_weight"] == 2000.375
+comparison = request(path, token=admin)["weight_comparison"]
+assert comparison["expected_net_weight"] == 1375 and comparison["difference"] == 625.375 and comparison["status"] == "over"
 assert request(path + "/weighing", token=driver)["net_weight"] == 2000.375
 assert request(path + "/loads/" + str(load["id"]), token=driver)["qty"] == 110
 visit = request(path + "/exit", {}, staff["satpam"])

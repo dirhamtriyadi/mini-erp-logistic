@@ -3931,7 +3931,8 @@ const docTemplate = `{
                             "code",
                             "name",
                             "unit",
-                            "active"
+                            "active",
+                            "unit_weight_kg"
                         ],
                         "type": "string",
                         "default": "name",
@@ -7325,6 +7326,9 @@ const docTemplate = `{
                 "unit": {
                     "type": "string",
                     "maxLength": 30
+                },
+                "unit_weight_kg": {
+                    "type": "number"
                 }
             }
         },
@@ -7362,6 +7366,9 @@ const docTemplate = `{
                 },
                 "unit": {
                     "type": "string"
+                },
+                "unit_weight_kg": {
+                    "type": "number"
                 }
             }
         },
@@ -7403,6 +7410,9 @@ const docTemplate = `{
                     "type": "string",
                     "maxLength": 30,
                     "minLength": 1
+                },
+                "unit_weight_kg": {
+                    "type": "number"
                 }
             }
         },
@@ -8069,6 +8079,9 @@ const docTemplate = `{
                 "unit": {
                     "type": "string"
                 },
+                "unit_weight_kg": {
+                    "type": "number"
+                },
                 "updated_at": {
                     "type": "string"
                 },
@@ -8341,6 +8354,9 @@ const docTemplate = `{
                 },
                 "weighing": {
                     "$ref": "#/definitions/internal_modules_visits.Weighing"
+                },
+                "weight_comparison": {
+                    "$ref": "#/definitions/internal_modules_visits.WeightComparison"
                 }
             }
         },
@@ -8382,6 +8398,35 @@ const docTemplate = `{
                 },
                 "visit_id": {
                     "type": "string"
+                }
+            }
+        },
+        "internal_modules_visits.WeightComparison": {
+            "type": "object",
+            "properties": {
+                "actual_net_weight": {
+                    "type": "number"
+                },
+                "difference": {
+                    "type": "number"
+                },
+                "expected_net_weight": {
+                    "type": "number"
+                },
+                "missing_reference_count": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "no_loads",
+                        "missing_reference",
+                        "not_weighed",
+                        "equal",
+                        "over",
+                        "under",
+                        "cancelled"
+                    ]
                 }
             }
         },
@@ -8448,6 +8493,9 @@ const docTemplate = `{
                 },
                 "unit": {
                     "type": "string"
+                },
+                "unit_weight_kg": {
+                    "type": "number"
                 }
             }
         },
@@ -8558,7 +8606,7 @@ const docTemplate = `{
 
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
-	Version:          "1.0",
+	Version:          "1.1.0",
 	Host:             "",
 	BasePath:         "/",
 	Schemes:          []string{},

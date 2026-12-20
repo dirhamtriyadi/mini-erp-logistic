@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import type { Visit } from "@/lib/api";
+import { weightDifferenceText } from "./weight-comparison";
 import type { Item } from "./catalog";
 export function amount(value: string) {
   const raw = value.trim().replace(",", ".");
@@ -174,6 +175,22 @@ export default function OperationForm({
                   Qty saat ini:{" "}
                   {visit.loads?.find((l) => String(l.id) === load)?.qty ?? "—"}
                 </p>
+                {visit.weight_comparison?.expected_net_weight != null && (
+                  <p aria-live="polite">
+                    Netto seharusnya:{" "}
+                    {visit.weight_comparison.expected_net_weight} kg.{" "}
+                    {a !== null && b !== null && b > a
+                      ? weightDifferenceText(
+                          Math.round(
+                            (b -
+                              a -
+                              visit.weight_comparison.expected_net_weight) *
+                              1000,
+                          ) / 1000,
+                        )
+                      : "Isi berat untuk melihat selisih."}
+                  </p>
+                )}
               </>
             )}
             {kind !== "weigh" && (
@@ -211,6 +228,22 @@ export default function OperationForm({
                     ? `${Math.round((b - a) * 1000) / 1000} kg`
                     : "—"}
                 </p>
+                {visit.weight_comparison?.expected_net_weight != null && (
+                  <p aria-live="polite">
+                    Netto seharusnya:{" "}
+                    {visit.weight_comparison.expected_net_weight} kg.{" "}
+                    {a !== null && b !== null && b > a
+                      ? weightDifferenceText(
+                          Math.round(
+                            (b -
+                              a -
+                              visit.weight_comparison.expected_net_weight) *
+                              1000,
+                          ) / 1000,
+                        )
+                      : "Isi berat untuk melihat selisih."}
+                  </p>
+                )}
               </>
             )}
             <Button>
