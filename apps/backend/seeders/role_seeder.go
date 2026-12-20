@@ -41,6 +41,9 @@ func RoleSeeder(db *gorm.DB) error {
 			return err
 		}
 		if entry.Name == "driver" {
+			if err = db.Clauses(clause.OnConflict{DoNothing: true}).Create(&identity.AuthDefault{Method: "driver_contact", RoleID: role.ID}).Error; err != nil {
+				return err
+			}
 			if err = db.Clauses(clause.OnConflict{DoNothing: true}).Create(&identity.AuthDefault{Method: "otp", RoleID: role.ID}).Error; err != nil {
 				return err
 			}

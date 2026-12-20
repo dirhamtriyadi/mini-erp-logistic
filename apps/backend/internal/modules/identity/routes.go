@@ -48,6 +48,7 @@ func NewAuth(db *gorm.DB) Auth {
 func RegisterPublic(r *gin.Engine, db *gorm.DB, senders ...OTPSender) {
 	group := r.Group("/api/v1", rateLimit())
 	group.POST("/auth/login", handle(db, API.login))
+	group.POST("/auth/driver/contact", handle(db, API.driverContact))
 	group.POST("/auth/otp/request", handle(db, API.requestOTP, senders...))
 	group.POST("/auth/otp/verify", handle(db, API.verifyOTP))
 	group.POST("/auth/logout", handle(db, API.logout))

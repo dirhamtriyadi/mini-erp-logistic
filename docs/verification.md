@@ -121,3 +121,10 @@ Validasi yang dijalankan: konfigurasi Caddy valid; nginx -t di container sementa
 - `go vet ./...`, Swagger generation, frontend TypeScript/ESLint, and Next.js production build passed.
 - Headless Chromium with API fixtures verified default important/all scope selection, no dashboard/queue calls on the audit page, dashboard/queue-specific polling, cached principal refresh, no polling requests while hidden, and immediate refresh when visible. No Android emulator was run.
 - Merged production + Nginx Compose configuration validated using dummy settings. API technical log rotation is 3 × 10 MB with Docker local logging; database audit history is not deleted. No new migration or environment variable is required.
+
+## Driver contact entry without OTP (2026-12-20)
+
+- Backend race tests passed against an isolated PostgreSQL 17 database. Contact-session regression covers normalized phone storage, no existing-account takeover, separate ownership for identical phone numbers, denied staff operations, no OTP challenges, audit attribution, logout revocation, expiry, and live permission changes with a guest capability ceiling.
+- Go vet, frontend TypeScript/ESLint, production build, Swagger regeneration passed. Chromium fixture flow verified contact input → registration → QR and clickable phone, without any OTP request.
+- Android lintDebug, assembleDebug and assembleRelease passed. No emulator/device was launched. Release origin is https://logistics.triyadi.dev; the new release APK is unsigned and must be signed manually with the existing keystore before installation.
+- Migration 009 is additive; existing credentials and visits remain intact. New sessions do not create user accounts or treat phone numbers as verified ownership.

@@ -81,9 +81,9 @@ docker compose --env-file .env -f compose.production.yaml exec -T db   sh -c 'pg
 
 Uji restore ke database **terpisah** sebelum mengandalkan backup. Buat database tujuan kosong dan gunakan `pg_restore --no-owner -d DATABASE_TUJUAN`; jangan menjalankan restore destruktif terhadap produksi tanpa rencana downtime dan backup terbaru.
 
-## WhatsApp OTP dengan Whatsmeow
+## Registrasi supir dan WhatsApp opsional
 
-Gunakan `OTP_PROVIDER=whatsmeow` (default Compose), jalankan migrate dan seed, lalu admin membuka menu **WhatsApp OTP** untuk pairing. Integrasi berada di proses Go, tanpa Node.js/Chromium dan tanpa webhook perantara. `OTP_WEBHOOK_URL`/`OTP_WEBHOOK_TOKEN` dari rancangan sebelumnya tidak dipakai lagi.
+Supir mengisi nomor HP kontak tanpa OTP. Default `OTP_PROVIDER=disabled`; tidak perlu pairing atau layanan pengiriman. Migration 009 berjalan otomatis saat deployment. Integrasi Whatsmeow dapat tetap diaktifkan secara opsional melalui `OTP_PROVIDER=whatsmeow`, tetapi endpoint login OTP tetap nonaktif. Lihat [panduan kontak supir](driver-contact.md).
 
 Command migrate memperbarui schema aplikasi dan tabel sesi milik versi Whatsmeow yang dikunci di go.mod. API hanya membuka store existing; migrasi library tidak dilakukan saat startup HTTP. Satu proses API memegang advisory lock PostgreSQL untuk sesi WhatsApp. Jangan menjalankan dua replica API Whatsmeow terhadap database yang sama. Deploy satu instance ini mengalami jeda reconnect; lihat [panduan WhatsApp](whatsapp-otp.md).
 
@@ -99,9 +99,9 @@ Build APK release dengan `-PapiBaseUrl=https://DOMAIN`, lalu tandatangani memaka
 
 Build dari folder baru memakai Dockerfile `apps/backend/Dockerfile` dan `apps/frontend/Dockerfile`. Nama service Compose `api`/`web` dan variabel image tetap dipertahankan agar konfigurasi VPS tidak perlu berganti.
 
-Jalankan `migrate`, lalu `seed` sekali saat upgrade. Migrasi 003 memindahkan role akun lama ke tabel relasi dan mempertahankan password serta permission ekuivalennya. Akun OTP akan dibuat saat login terverifikasi berikutnya; nomor HP pada kunjungan lama tetap digunakan untuk ownership.
+Jalankan `migrate`, lalu `seed` sekali saat upgrade. Migrasi 003 memindahkan role akun lama ke tabel relasi dan mempertahankan password serta permission ekuivalennya. Pada versi terdahulu akun OTP dibuat saat login terverifikasi. Versi sekarang menggunakan sesi kontak terpisah tanpa membuat akun; lihat migrasi 009 dan panduan kontak supir.
 
-Kontrak sesi sekarang `{token,user:{user_id,name,phone,roles,permissions}}`; backend, frontend, dan Android perlu diperbarui bersama. Token lama tidak berlaku, sehingga user perlu login kembali. Migrasi 003 menghapus kolom `users.role`: image backend lama **tidak kompatibel** dengan schema baru. Untuk upgrade ini gunakan maintenance window dan rencana restore teruji; rollback image otomatis pada deploy script tidak cukup untuk mengembalikan versi sebelum RBAC. Seed tidak dijalankan pada setiap deploy produksi; default role OTP harus sudah diinisialisasi dengan perintah seed saat bootstrap/upgrade.
+Kontrak sesi sekarang `{token,user:{user_id,name,phone,roles,permissions}}`; backend, frontend, dan Android perlu diperbarui bersama. Token lama tidak berlaku, sehingga user perlu login kembali. Migrasi 003 menghapus kolom `users.role`: image backend lama **tidak kompatibel** dengan schema baru. Untuk upgrade ini gunakan maintenance window dan rencana restore teruji; rollback image otomatis pada deploy script tidak cukup untuk mengembalikan versi sebelum RBAC. Seed tidak dijalankan pada setiap deploy produksi; role default harus diinisialisasi saat bootstrap; migrasi 009 menyalin konfigurasi lama ke default sesi kontak saat upgrade.
 
 ## Upgrade nama project dan audit
 

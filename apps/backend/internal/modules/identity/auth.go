@@ -28,8 +28,9 @@ type Session struct {
 }
 
 type Claims struct {
-	UserID      uint `json:"user_id"`
-	AuthVersion uint `json:"auth_version"`
+	DriverSessionID string `json:"driver_session_id,omitempty"`
+	UserID          uint   `json:"user_id"`
+	AuthVersion     uint   `json:"auth_version"`
 	jwt.RegisteredClaims
 }
 
@@ -58,8 +59,25 @@ func (a Auth) Middleware() gin.HandlerFunc {
 		}
 		claims := new(Claims)
 		_, err := jwt.ParseWithClaims(token, claims, func(t *jwt.Token) (any, error) { return a.Secret, nil }, jwt.WithValidMethods([]string{"HS256"}), jwt.WithIssuer("logistics"), jwt.WithExpirationRequired())
-		if err != nil || claims.UserID == 0 {
+		if err != nil || (claims.UserID == 0 && claims.DriverSessionID == "") {
 			response.Error(c, 401, "Silakan login kembali", nil)
+			return
+		}
+		if claims.DriverSessionID != "" {
+			if claims.UserID != 0 {
+				response.Error(c, 401, "Sesi tidak berlaku", nil)
+				return
+			}
+			principal, err := resolveDriverSession(db, claims.DriverSessionID)
+			if err != nil {
+				response.Error(c, 401, "Sesi supir berakhir. Isi nomor kontak kembali.", nil)
+				return
+			}
+			c.Set("principal", principal)
+			if !audittrail.SetDriverActor(c, principal.DriverSessionID) {
+				return
+			}
+			c.Next()
 			return
 		}
 		var user User
@@ -179,7 +197,20 @@ func (a Auth) OptionalActor(c *gin.Context) bool {
 	}
 	claims := new(Claims)
 	_, err := jwt.ParseWithClaims(token, claims, func(t *jwt.Token) (any, error) { return a.Secret, nil }, jwt.WithValidMethods([]string{"HS256"}), jwt.WithIssuer("logistics"), jwt.WithExpirationRequired())
-	if err != nil || claims.UserID == 0 {
+	if err != nil {
+		return true
+	}
+	if claims.DriverSessionID != "" && claims.UserID == 0 {
+		if !audittrail.SetDriverActor(c, claims.DriverSessionID) {
+			return false
+		}
+		if err := a.DB.Model(&DriverSession{}).Where("id = ? AND revoked_at IS NULL", claims.DriverSessionID).Update("revoked_at", time.Now()).Error; err != nil {
+			response.Error(c, 500, "Gagal mengakhiri sesi supir", nil)
+			return false
+		}
+		return true
+	}
+	if claims.UserID == 0 {
 		return true
 	}
 	var user User

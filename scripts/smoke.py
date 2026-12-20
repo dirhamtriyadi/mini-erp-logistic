@@ -56,8 +56,7 @@ for role in ("gudang", "timbang", "satpam"):
     staff[role] = request("/auth/login", {"username": username,
                          "password": "SmokeOnlyPassword123!"})["token"]
 phone = "+628" + str(int(suffix, 16)).zfill(10)
-code = request("/auth/otp/request", {"phone": phone})["dev_code"]
-driver = request("/auth/otp/verify", {"phone": phone, "code": code})["token"]
+driver = request("/auth/driver/contact", {"phone": phone})["token"]
 visit = request("/visits", {"plate": "B" + suffix, "driver_name": "Ahmad",
                           "expedition_id": expedition["id"]}, driver, expected=201)
 path = "/visits/" + visit["id"]
@@ -101,4 +100,4 @@ assert any(row["action"] == "update" and row["before_data"]["qty"] == 100 and ro
 request("/admin/activity-logs", token=driver, expected=403)
 assert request("/admin/activity-logs?kind=request_completed&status=403", token=admin)["meta"]["total"] > 0
 assert request("/admin/activity-logs/" + str(history["data"][0]["id"]), token=admin)["request_id"]
-print("PASS: dynamic roles/direct permissions, live revocation, password change; login, OTP, roles, registration, load revision, weighing, gate out, audit, dashboard, XLSX through production web/API images")
+print("PASS: dynamic roles/direct permissions, live revocation, password change; login, driver contact session, roles, registration, load revision, weighing, gate out, audit, dashboard, XLSX through production web/API images")

@@ -1,6 +1,7 @@
 export type Permission = { id: number; key: string; name: string };
 export type Role = { id: number; name: string; permissions: Permission[] };
 export type Principal = {
+  driver_session_id?: string;
   user_id: number;
   name: string;
   phone: string;

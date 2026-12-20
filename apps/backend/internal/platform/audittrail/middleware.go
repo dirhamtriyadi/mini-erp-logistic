@@ -123,3 +123,16 @@ func SetActor(c *gin.Context, id uint, name string) bool {
 	}
 	return true
 }
+
+// Driver contact sessions are not verified user accounts. Never assign a user ID.
+func SetDriverActor(c *gin.Context, sessionID string) bool {
+	name := "driver-session:" + sessionID
+	c.Set("audit_actor_name", name)
+	if value, ok := c.Get("request_db"); ok {
+		if err := value.(*gorm.DB).Exec("SELECT set_config('aruslog.actor_id','',false),set_config('aruslog.actor_name',?,false)", name).Error; err != nil {
+			response.Error(c, 503, "Audit log tidak tersedia; permintaan tidak diproses", nil)
+			return false
+		}
+	}
+	return true
+}

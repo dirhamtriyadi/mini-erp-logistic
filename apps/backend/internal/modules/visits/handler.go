@@ -18,7 +18,7 @@ import (
 // @Summary list
 // @Tags Visits
 // @Produce json
-// @Description Required permission: visits.read or visits.read.own Own-read access is restricted to the verified phone of the current user.
+// @Description Required permission: visits.read or visits.read.own Own-read access is restricted to the driver session; verified legacy accounts can only read their historical phone-owned visits.
 // @Security BearerAuth
 // @Param page query int false "Page number" default(1) minimum(1) maximum(1000000)
 // @Param per_page query int false "Records per page" default(50) minimum(1) maximum(100)
@@ -50,10 +50,12 @@ func (a API) list(c *gin.Context) {
 	}
 	q := a.DB.WithContext(c.Request.Context()).Model(&Visit{}).Joins("JOIN vehicles ON vehicles.id = visits.vehicle_id").Preload("Vehicle").Preload("Expedition", func(db *gorm.DB) *gorm.DB { return db.Unscoped() })
 	if !identity.Current(c).Can("visits.read") {
-		if identity.Current(c).Phone == "" {
+		if identity.Current(c).DriverSessionID != "" {
+			q = q.Where("visits.driver_session_id = ?", identity.Current(c).DriverSessionID)
+		} else if identity.Current(c).Phone == "" {
 			q = q.Where("false")
 		} else {
-			q = q.Where("visits.phone = ?", identity.Current(c).Phone)
+			q = q.Where("visits.driver_session_id IS NULL AND visits.phone = ?", identity.Current(c).Phone)
 		}
 	}
 	if o.Q != "" {
@@ -196,7 +198,7 @@ func (a API) readableVisit(c *gin.Context) bool {
 		return false
 	}
 	p := identity.Current(c)
-	if !p.Can("visits.read") && (p.Phone == "" || p.Phone != v.Phone) {
+	if !ownsVisit(p, v) {
 		response.Error(c, 404, "Data tidak ditemukan", nil)
 		return false
 	}
@@ -207,7 +209,7 @@ func (a API) readableVisit(c *gin.Context) bool {
 // @Summary load
 // @Tags Loading
 // @Produce json
-// @Description Required permission: visits.read or visits.read.own Own-read access is restricted to the verified phone of the current user.
+// @Description Required permission: visits.read or visits.read.own Own-read access is restricted to the driver session; verified legacy accounts can only read their historical phone-owned visits.
 // @Security BearerAuth
 // @Param id path string true "Resource ID"
 // @Param load path int true "Resource ID"
@@ -235,7 +237,7 @@ func (a API) load(c *gin.Context) {
 // @Summary weighing
 // @Tags Weighing
 // @Produce json
-// @Description Required permission: visits.read or visits.read.own Own-read access is restricted to the verified phone of the current user.
+// @Description Required permission: visits.read or visits.read.own Own-read access is restricted to the driver session; verified legacy accounts can only read their historical phone-owned visits.
 // @Security BearerAuth
 // @Param id path string true "Resource ID"
 // @Success 200 {object} response.Envelope{data=Weighing}
@@ -277,7 +279,7 @@ func validID() gin.HandlerFunc {
 // @Summary register
 // @Tags Visits
 // @Produce json
-// @Description Required permission: visits.create; requires verified phone
+// @Description Required permission: visits.create; requires a driver contact session or a verified legacy account
 // @Security BearerAuth
 // @Accept json
 // @Param body body Register true "Request body"
@@ -298,14 +300,14 @@ func validID() gin.HandlerFunc {
 // @Router /api/v1/visits [post]
 func (a API) register(c *gin.Context) {
 	if identity.Current(c).Phone == "" {
-		response.Error(c, 422, "Registrasi membutuhkan nomor HP terverifikasi", nil)
+		response.Error(c, 422, "Registrasi membutuhkan nomor HP kontak supir", nil)
 		return
 	}
 	var in Register
 	if !a.Bind(c, &in) {
 		return
 	}
-	result, err := a.Visits.Register(in, identity.Current(c).Phone)
+	result, err := a.Visits.Register(in, identity.Current(c).Phone, identity.Current(c).DriverSessionID)
 	if err != nil {
 		httpx.Fail(c, err)
 		return
@@ -317,7 +319,7 @@ func (a API) register(c *gin.Context) {
 // @Summary detail
 // @Tags Visits
 // @Produce json
-// @Description Required permission: visits.read or visits.read.own Own-read access is restricted to the verified phone of the current user.
+// @Description Required permission: visits.read or visits.read.own Own-read access is restricted to the driver session; verified legacy accounts can only read their historical phone-owned visits.
 // @Security BearerAuth
 // @Param id path string true "Resource ID"
 // @Success 200 {object} response.Envelope{data=Visit}
@@ -339,7 +341,7 @@ func (a API) detail(c *gin.Context) {
 		httpx.Fail(c, err)
 		return
 	}
-	if !identity.Current(c).Can("visits.read") && (identity.Current(c).Phone == "" || v.Phone != identity.Current(c).Phone) {
+	if !ownsVisit(identity.Current(c), v) {
 		response.Error(c, 404, "Data tidak ditemukan", nil)
 		return
 	}
@@ -547,4 +549,14 @@ func (a API) complete(c *gin.Context) {
 // @Router /api/v1/visits/{id}/exit [post]
 func (a API) exit(c *gin.Context) {
 	a.mutation(c, a.Visits.Exit(c.Param("id"), identity.Current(c).UserID))
+}
+
+func ownsVisit(p *identity.Principal, v Visit) bool {
+	if p.Can("visits.read") {
+		return true
+	}
+	if p.DriverSessionID != "" {
+		return v.DriverSessionID != nil && *v.DriverSessionID == p.DriverSessionID
+	}
+	return v.DriverSessionID == nil && p.Phone != "" && p.Phone == v.Phone
 }

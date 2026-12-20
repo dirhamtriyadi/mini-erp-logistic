@@ -135,7 +135,10 @@ export default function VisitWorkspace({
   if (!readable) return <p>Anda tidak memiliki akses membaca kunjungan.</p>;
   const allowed =
     visit &&
-    (can(user, "visits.read") || (!!user.phone && user.phone === visit.phone));
+    (can(user, "visits.read") ||
+      (user.driver_session_id
+        ? user.driver_session_id === visit.driver_session_id
+        : !!user.phone && user.phone === visit.phone));
   const ready =
     !!visit &&
     ["waiting_exit", "weighed"].includes(visit.status) &&
@@ -176,6 +179,15 @@ export default function VisitWorkspace({
               </CardTitle>
               <p>
                 {visit.driver_name} · {visit.expedition.name}
+              </p>
+              <p className="text-sm">
+                Kontak supir:{" "}
+                <a
+                  className="text-primary underline"
+                  href={`tel:${visit.phone}`}
+                >
+                  {visit.phone}
+                </a>
               </p>
               <Badge variant="secondary">{statuses[visit.status]}</Badge>
             </CardHeader>

@@ -3297,6 +3297,88 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/auth/driver/contact": {
+            "post": {
+                "description": "Phone is unverified contact information, not account authentication. Each session owns only its newly registered visits. Staff permissions cannot be acquired through this endpoint.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Start a driver session using a contact phone, without OTP",
+                "parameters": [
+                    {
+                        "description": "Driver contact",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_identity.DriverContactInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/internal_modules_identity.Session"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/auth/login": {
             "post": {
                 "description": "Public endpoint.",
@@ -3494,109 +3576,16 @@ const docTemplate = `{
         },
         "/api/v1/auth/otp/request": {
             "post": {
-                "description": "Public endpoint.",
-                "consumes": [
-                    "application/json"
-                ],
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "requestOTP",
-                "parameters": [
-                    {
-                        "description": "Request body",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_modules_identity.OTPRequestInput"
-                        }
-                    }
-                ],
+                "summary": "OTP login is disabled",
                 "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/internal_modules_identity.OTPResult"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "409": {
-                        "description": "Conflict",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "413": {
-                        "description": "Request Entity Too Large",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "415": {
-                        "description": "Unsupported Media Type",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "422": {
-                        "description": "Unprocessable Entity",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "429": {
-                        "description": "Too Many Requests",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "503": {
-                        "description": "Service Unavailable",
+                    "410": {
+                        "description": "Gone",
                         "schema": {
                             "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
                         }
@@ -3606,109 +3595,16 @@ const docTemplate = `{
         },
         "/api/v1/auth/otp/verify": {
             "post": {
-                "description": "Public endpoint.",
-                "consumes": [
-                    "application/json"
-                ],
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "verifyOTP",
-                "parameters": [
-                    {
-                        "description": "Request body",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_modules_identity.OTPVerifyInput"
-                        }
-                    }
-                ],
+                "summary": "OTP login is disabled",
                 "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/internal_modules_identity.Session"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "403": {
-                        "description": "Forbidden",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "409": {
-                        "description": "Conflict",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "413": {
-                        "description": "Request Entity Too Large",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "415": {
-                        "description": "Unsupported Media Type",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "422": {
-                        "description": "Unprocessable Entity",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "429": {
-                        "description": "Too Many Requests",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "503": {
-                        "description": "Service Unavailable",
+                    "410": {
+                        "description": "Gone",
                         "schema": {
                             "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
                         }
@@ -4482,7 +4378,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Required permission: visits.read or visits.read.own Own-read access is restricted to the verified phone of the current user.",
+                "description": "Required permission: visits.read or visits.read.own Own-read access is restricted to the driver session; verified legacy accounts can only read their historical phone-owned visits.",
                 "produces": [
                     "application/json"
                 ],
@@ -4671,7 +4567,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Required permission: visits.create; requires verified phone",
+                "description": "Required permission: visits.create; requires a driver contact session or a verified legacy account",
                 "consumes": [
                     "application/json"
                 ],
@@ -4794,7 +4690,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Required permission: visits.read or visits.read.own Own-read access is restricted to the verified phone of the current user.",
+                "description": "Required permission: visits.read or visits.read.own Own-read access is restricted to the driver session; verified legacy accounts can only read their historical phone-owned visits.",
                 "produces": [
                     "application/json"
                 ],
@@ -5428,7 +5324,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Required permission: visits.read or visits.read.own Own-read access is restricted to the verified phone of the current user.",
+                "description": "Required permission: visits.read or visits.read.own Own-read access is restricted to the driver session; verified legacy accounts can only read their historical phone-owned visits.",
                 "produces": [
                     "application/json"
                 ],
@@ -6087,7 +5983,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Required permission: visits.read or visits.read.own Own-read access is restricted to the verified phone of the current user.",
+                "description": "Required permission: visits.read or visits.read.own Own-read access is restricted to the driver session; verified legacy accounts can only read their historical phone-owned visits.",
                 "produces": [
                     "application/json"
                 ],
@@ -6544,6 +6440,18 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_modules_identity.DriverContactInput": {
+            "type": "object",
+            "required": [
+                "phone"
+            ],
+            "properties": {
+                "phone": {
+                    "type": "string",
+                    "maxLength": 32
+                }
+            }
+        },
         "internal_modules_identity.LoginInput": {
             "type": "object",
             "required": [
@@ -6558,43 +6466,6 @@ const docTemplate = `{
                 "username": {
                     "type": "string",
                     "maxLength": 100
-                }
-            }
-        },
-        "internal_modules_identity.OTPRequestInput": {
-            "type": "object",
-            "required": [
-                "phone"
-            ],
-            "properties": {
-                "phone": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_modules_identity.OTPResult": {
-            "type": "object",
-            "properties": {
-                "dev_code": {
-                    "type": "string"
-                },
-                "message": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_modules_identity.OTPVerifyInput": {
-            "type": "object",
-            "required": [
-                "code",
-                "phone"
-            ],
-            "properties": {
-                "code": {
-                    "type": "string"
-                },
-                "phone": {
-                    "type": "string"
                 }
             }
         },
@@ -6615,6 +6486,9 @@ const docTemplate = `{
         "internal_modules_identity.Principal": {
             "type": "object",
             "properties": {
+                "driver_session_id": {
+                    "type": "string"
+                },
                 "name": {
                     "type": "string"
                 },
@@ -7054,6 +6928,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "driver_name": {
+                    "type": "string"
+                },
+                "driver_session_id": {
                     "type": "string"
                 },
                 "expedition": {

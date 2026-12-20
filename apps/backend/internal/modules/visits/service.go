@@ -24,7 +24,7 @@ type Register struct {
 	ExpeditionID uint   `json:"expedition_id" validate:"required"`
 }
 
-func (v Visits) Register(in Register, phone string) (Visit, error) {
+func (v Visits) Register(in Register, phone string, driverSession ...string) (Visit, error) {
 	result := Visit{}
 	plate := strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(in.Plate), " ", ""))
 	if !platePattern.MatchString(plate) || strings.TrimSpace(in.DriverName) == "" {
@@ -43,16 +43,23 @@ func (v Visits) Register(in Register, phone string) (Visit, error) {
 			return err
 		}
 		result = Visit{ID: uuid.NewString(), VehicleID: vehicle.ID, DriverName: strings.TrimSpace(in.DriverName), Phone: phone, ExpeditionID: in.ExpeditionID, Status: Registered}
+		if len(driverSession) > 0 && driverSession[0] != "" {
+			result.DriverSessionID = &driverSession[0]
+		}
+		actor := "driver:" + phone
+		if result.DriverSessionID != nil {
+			actor = "driver-session:" + *result.DriverSessionID
+		}
 		if err := tx.Omit("QueueNumber", "Vehicle", "Expedition", "Loads", "Weighing", "GateOut").Create(&result).Error; err != nil {
 			return err
 		}
-		if err := tx.Create(&Audit{VisitID: result.ID, Actor: "driver:" + phone, Action: Registered}).Error; err != nil {
+		if err := tx.Create(&Audit{VisitID: result.ID, Actor: actor, Action: Registered}).Error; err != nil {
 			return err
 		}
 		if err := tx.Model(&result).Update("status", Queued).Error; err != nil {
 			return err
 		}
-		return tx.Create(&Audit{VisitID: result.ID, Actor: "driver:" + phone, Action: Queued}).Error
+		return tx.Create(&Audit{VisitID: result.ID, Actor: actor, Action: Queued}).Error
 	})
 	if err != nil {
 		return result, err

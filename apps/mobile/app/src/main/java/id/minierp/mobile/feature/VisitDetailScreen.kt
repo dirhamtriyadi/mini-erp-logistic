@@ -1,6 +1,9 @@
 package id.minierp.mobile.feature
 
 import android.graphics.Bitmap
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -24,6 +27,7 @@ import org.json.JSONObject
 @Composable
 fun DetailScreen(vm: OperationsViewModel, state: OperationsState, modifier: Modifier = Modifier) {
     val visit = state.selected ?: return
+    val context = LocalContext.current
     Column(modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
             Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -31,6 +35,11 @@ fun DetailScreen(vm: OperationsViewModel, state: OperationsState, modifier: Modi
                 Text(visit.vehicle.plate, style = MaterialTheme.typography.headlineLarge)
                 Text(visit.driver_name, style = MaterialTheme.typography.titleMedium)
                 Text(visit.expedition.name, style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${visit.phone}"))) }) {
+                    Icon(Icons.Outlined.Phone, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Kontak supir: ${visit.phone}")
+                }
                 StatusPill(visit.status)
             }
         }

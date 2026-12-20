@@ -15,11 +15,8 @@ interface LogisticsApi {
     @POST("api/v1/auth/login")
     suspend fun login(@Body body: Map<String, String>): ApiResponse<Session>
 
-    @POST("api/v1/auth/otp/request")
-    suspend fun requestOTP(@Body body: Map<String, String>): ApiResponse<OTPResponse>
-
-    @POST("api/v1/auth/otp/verify")
-    suspend fun verifyOTP(@Body body: Map<String, String>): ApiResponse<Session>
+    @POST("api/v1/auth/driver/contact")
+    suspend fun driverContact(@Body body: Map<String, String>): ApiResponse<Session>
 
     @GET("api/v1/items")
     suspend fun items(

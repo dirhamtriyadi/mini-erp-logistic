@@ -29,7 +29,7 @@ type Status = {
   message: string;
 };
 const labels: Record<string, string> = {
-  disabled: "Simulasi",
+  disabled: "Nonaktif",
   unpaired: "Belum dipasangkan",
   connecting: "Menghubungkan",
   pairing: "Menunggu scan QR",
@@ -92,11 +92,11 @@ export default function WhatsAppConnection() {
       <FormError message={actionError || error} />
       <Card>
         <CardHeader>
-          <CardTitle>WhatsApp pengirim OTP</CardTitle>
+          <CardTitle>Koneksi WhatsApp opsional</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Satu nomor pengirim untuk login driver di web dan Android. Hanya
-            pengguna dengan akses pengelolaan WhatsApp yang dapat melihat QR
-            pairing.
+            Login supir memakai nomor kontak tanpa OTP. Koneksi WhatsApp tidak
+            diperlukan untuk registrasi kendaraan. QR pairing hanya tersedia
+            bagi pengguna dengan akses pengelolaan WhatsApp.
           </p>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -198,8 +198,8 @@ export default function WhatsAppConnection() {
               perangkat, lalu pindai QR.
             </li>
             <li>
-              Tunggu status Terhubung. OTP driver selanjutnya dikirim dari nomor
-              tersebut.
+              Tunggu status Terhubung. Pairing tidak mengaktifkan kembali login
+              OTP.
             </li>
           </ol>
           <p className="mt-4 text-sm text-muted-foreground">
@@ -212,8 +212,8 @@ export default function WhatsAppConnection() {
       <Alert>
         <AlertDescription>
           Whatsmeow adalah integrasi unofficial. Koneksi dapat terputus atau
-          nomor dibatasi. Ketika tidak terhubung, login OTP akan menampilkan
-          kegagalan pengiriman; kode OTP tidak ditampilkan sebagai fallback.
+          nomor dibatasi. Status koneksi ini tidak memengaruhi registrasi supir
+          tanpa OTP.
         </AlertDescription>
       </Alert>
       <AlertDialog
@@ -226,7 +226,7 @@ export default function WhatsAppConnection() {
           <AlertDialogHeader>
             <AlertDialogTitle>Lepas koneksi WhatsApp?</AlertDialogTitle>
             <AlertDialogDescription>
-              Pengiriman OTP berhenti sampai nomor dipasangkan kembali. Login
+              Koneksi WhatsApp dilepas sampai dipasangkan kembali. Login
               username/password petugas tetap tersedia.
             </AlertDialogDescription>
           </AlertDialogHeader>

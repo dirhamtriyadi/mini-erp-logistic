@@ -58,8 +58,7 @@ export default function Registration({ user }: { user: Principal }) {
   if (!permitted)
     return (
       <p>
-        Registrasi membutuhkan akses daftar kunjungan dan login driver dengan HP
-        terverifikasi.
+        Registrasi membutuhkan akses daftar kunjungan dan nomor kontak supir.
       </p>
     );
   return (
@@ -67,7 +66,7 @@ export default function Registration({ user }: { user: Principal }) {
       <CardHeader>
         <CardTitle>Registrasi kendaraan</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Nomor HP terverifikasi: {user.phone}
+          Nomor HP untuk dihubungi satpam: {user.phone}
         </p>
       </CardHeader>
       <CardContent>

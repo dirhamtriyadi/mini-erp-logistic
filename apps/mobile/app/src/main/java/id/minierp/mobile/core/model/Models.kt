@@ -8,13 +8,12 @@ data class Principal(
     val phone: String,
     val roles: List<AccessRole>,
     val permissions: List<String>,
+    val driver_session_id: String? = null,
 ) {
     fun can(key: String) = permissions.contains(key)
 }
 
 data class Session(val token: String, val user: Principal)
-
-data class OTPResponse(val message: String, val dev_code: String?)
 
 data class Item(val id: Long, val name: String, val unit: String)
 

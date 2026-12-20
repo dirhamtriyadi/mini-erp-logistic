@@ -4,7 +4,7 @@ x-env: &env
   DATABASE_URL: postgres://postgres:smoke-only-password@db:5432/logistics?sslmode=disable
   JWT_SECRET: smoke-only-jwt-secret-at-least-32-characters
   APP_ENV: test
-  OTP_PROVIDER: console
+  OTP_PROVIDER: disabled
   WEB_ORIGIN: http://localhost:3000
 services:
   db:

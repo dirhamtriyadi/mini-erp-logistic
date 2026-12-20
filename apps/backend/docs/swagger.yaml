@@ -176,6 +176,14 @@ definitions:
     - password
     - username
     type: object
+  internal_modules_identity.DriverContactInput:
+    properties:
+      phone:
+        maxLength: 32
+        type: string
+    required:
+    - phone
+    type: object
   internal_modules_identity.LoginInput:
     properties:
       password:
@@ -188,30 +196,6 @@ definitions:
     - password
     - username
     type: object
-  internal_modules_identity.OTPRequestInput:
-    properties:
-      phone:
-        type: string
-    required:
-    - phone
-    type: object
-  internal_modules_identity.OTPResult:
-    properties:
-      dev_code:
-        type: string
-      message:
-        type: string
-    type: object
-  internal_modules_identity.OTPVerifyInput:
-    properties:
-      code:
-        type: string
-      phone:
-        type: string
-    required:
-    - code
-    - phone
-    type: object
   internal_modules_identity.Permission:
     properties:
       id:
@@ -223,6 +207,8 @@ definitions:
     type: object
   internal_modules_identity.Principal:
     properties:
+      driver_session_id:
+        type: string
       name:
         type: string
       permissions:
@@ -516,6 +502,8 @@ definitions:
       created_at:
         type: string
       driver_name:
+        type: string
+      driver_session_id:
         type: string
       expedition:
         $ref: '#/definitions/mini-erp_backend_internal_modules_catalog.Expedition'
@@ -2788,6 +2776,59 @@ paths:
       summary: Lepas sesi WhatsApp pengirim atau batalkan pairing
       tags:
       - WhatsApp
+  /api/v1/auth/driver/contact:
+    post:
+      consumes:
+      - application/json
+      description: Phone is unverified contact information, not account authentication.
+        Each session owns only its newly registered visits. Staff permissions cannot
+        be acquired through this endpoint.
+      parameters:
+      - description: Driver contact
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_identity.DriverContactInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_identity.Session'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      summary: Start a driver session using a contact phone, without OTP
+      tags:
+      - Authentication
   /api/v1/auth/login:
     post:
       consumes:
@@ -2916,144 +2957,26 @@ paths:
       - Authentication
   /api/v1/auth/otp/request:
     post:
-      consumes:
-      - application/json
-      description: Public endpoint.
-      parameters:
-      - description: Request body
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/internal_modules_identity.OTPRequestInput'
       produces:
       - application/json
       responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-            - properties:
-                data:
-                  $ref: '#/definitions/internal_modules_identity.OTPResult'
-              type: object
-        "400":
-          description: Bad Request
+        "410":
+          description: Gone
           schema:
             $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "403":
-          description: Forbidden
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "409":
-          description: Conflict
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "413":
-          description: Request Entity Too Large
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "415":
-          description: Unsupported Media Type
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "422":
-          description: Unprocessable Entity
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "429":
-          description: Too Many Requests
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "503":
-          description: Service Unavailable
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-      summary: requestOTP
+      summary: OTP login is disabled
       tags:
       - Authentication
   /api/v1/auth/otp/verify:
     post:
-      consumes:
-      - application/json
-      description: Public endpoint.
-      parameters:
-      - description: Request body
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/internal_modules_identity.OTPVerifyInput'
       produces:
       - application/json
       responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-            - properties:
-                data:
-                  $ref: '#/definitions/internal_modules_identity.Session'
-              type: object
-        "400":
-          description: Bad Request
+        "410":
+          description: Gone
           schema:
             $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "403":
-          description: Forbidden
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "409":
-          description: Conflict
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "413":
-          description: Request Entity Too Large
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "415":
-          description: Unsupported Media Type
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "422":
-          description: Unprocessable Entity
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "429":
-          description: Too Many Requests
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "503":
-          description: Service Unavailable
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-      summary: verifyOTP
+      summary: OTP login is disabled
       tags:
       - Authentication
   /api/v1/expeditions:
@@ -3547,7 +3470,8 @@ paths:
   /api/v1/visits:
     get:
       description: 'Required permission: visits.read or visits.read.own Own-read access
-        is restricted to the verified phone of the current user.'
+        is restricted to the driver session; verified legacy accounts can only read
+        their historical phone-owned visits.'
       parameters:
       - default: 1
         description: Page number
@@ -3677,7 +3601,8 @@ paths:
     post:
       consumes:
       - application/json
-      description: 'Required permission: visits.create; requires verified phone'
+      description: 'Required permission: visits.create; requires a driver contact
+        session or a verified legacy account'
       parameters:
       - description: Request body
         in: body
@@ -3753,7 +3678,8 @@ paths:
   /api/v1/visits/{id}:
     get:
       description: 'Required permission: visits.read or visits.read.own Own-read access
-        is restricted to the verified phone of the current user.'
+        is restricted to the driver session; verified legacy accounts can only read
+        their historical phone-owned visits.'
       parameters:
       - description: Resource ID
         in: path
@@ -4157,7 +4083,8 @@ paths:
   /api/v1/visits/{id}/loads/{load}:
     get:
       description: 'Required permission: visits.read or visits.read.own Own-read access
-        is restricted to the verified phone of the current user.'
+        is restricted to the driver session; verified legacy accounts can only read
+        their historical phone-owned visits.'
       parameters:
       - description: Resource ID
         in: path
@@ -4579,7 +4506,8 @@ paths:
   /api/v1/visits/{id}/weighing:
     get:
       description: 'Required permission: visits.read or visits.read.own Own-read access
-        is restricted to the verified phone of the current user.'
+        is restricted to the driver session; verified legacy accounts can only read
+        their historical phone-owned visits.'
       parameters:
       - description: Resource ID
         in: path

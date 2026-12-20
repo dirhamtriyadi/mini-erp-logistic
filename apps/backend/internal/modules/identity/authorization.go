@@ -11,11 +11,12 @@ import (
 )
 
 type Principal struct {
-	UserID      uint     `json:"user_id"`
-	Name        string   `json:"name"`
-	Phone       string   `json:"phone"`
-	Roles       []Role   `json:"roles"`
-	Permissions []string `json:"permissions"`
+	DriverSessionID string   `json:"driver_session_id,omitempty"`
+	UserID          uint     `json:"user_id"`
+	Name            string   `json:"name"`
+	Phone           string   `json:"phone"`
+	Roles           []Role   `json:"roles"`
+	Permissions     []string `json:"permissions"`
 }
 
 func (p *Principal) Can(key string) bool {

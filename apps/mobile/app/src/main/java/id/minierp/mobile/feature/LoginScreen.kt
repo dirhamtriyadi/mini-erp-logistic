@@ -25,7 +25,6 @@ fun LoginScreen(vm: OperationsViewModel, busy: Boolean, modifier: Modifier = Mod
         when { it.startsWith("0") -> "+62" + it.drop(1); it.startsWith("62") -> "+" + it; else -> it }
     }
     val validPhone = Regex("^\\+[1-9][0-9]{7,14}$").matches(normalizedPhone)
-    var code by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var visible by rememberSaveable { mutableStateOf(false) }
@@ -39,12 +38,11 @@ fun LoginScreen(vm: OperationsViewModel, busy: Boolean, modifier: Modifier = Mod
             SegmentedButton(selected = driver, onClick = { driver = true }, enabled = !busy, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("Driver") }
             SegmentedButton(selected = !driver, onClick = { driver = false }, enabled = !busy, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("Petugas") }
         }
-        FormSection(if (driver) "Masuk sebagai driver" else "Masuk sebagai petugas", if (driver) "Gunakan nomor HP untuk menerima kode OTP." else "Gunakan akun yang diberikan administrator.") {
+        FormSection(if (driver) "Masuk sebagai driver" else "Masuk sebagai petugas", if (driver) "Isi nomor HP yang dapat dihubungi satpam. Tidak perlu kode OTP." else "Gunakan akun yang diberikan administrator.") {
             if (driver) {
                 Field("Nomor HP (08… / +628…)", phone, keyboard = KeyboardType.Phone, icon = Icons.Outlined.Phone, enabled = !busy) { phone = it }
-                FilledTonalButton(onClick = { vm.requestOTP(normalizedPhone) }, enabled = !busy && validPhone, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Kirim kode OTP") }
-                Field("Kode OTP", code, keyboard = KeyboardType.NumberPassword, icon = Icons.Outlined.Pin, enabled = !busy) { code = it.filter(Char::isDigit).take(6) }
-                Button(onClick = { vm.verifyOTP(normalizedPhone, code) }, enabled = !busy && validPhone && code.length == 6, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Masuk") }
+                Button(onClick = { vm.driverContact(normalizedPhone) }, enabled = !busy && validPhone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Lanjut ke registrasi") }
+                Text("Simpan QR kunjungan sebelum keluar dari aplikasi untuk ditunjukkan kepada petugas.", style = MaterialTheme.typography.bodySmall)
             } else {
                 Field("Username", username, icon = Icons.Outlined.PersonOutline, enabled = !busy) { username = it }
                 OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Password") }, enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small,

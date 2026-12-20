@@ -113,15 +113,15 @@ APK debug di CI tersedia sebagai artifact. QR scanner memakai Google Play servic
 
 ## Alur yang tersedia
 
-Seluruh alur dapat dijalankan melalui web. Pilih login **Driver** untuk OTP dan registrasi; petugas menggunakan menu **Operasional** untuk proses muat, timbang, dan gate out. Android adalah pendamping lapangan dengan data dan API yang sama.
+Seluruh alur dapat dijalankan melalui web. Pilih **Driver** untuk mengisi nomor kontak dan registrasi tanpa OTP; petugas menggunakan menu **Operasional** untuk proses muat, timbang, dan gate out. Android adalah pendamping lapangan dengan data dan API yang sama.
 
-1. Driver: login nomor HP dengan OTP → pilih ekspedisi → daftar kendaraan → nomor antrian dan QR.
+1. Driver: isi nomor HP kontak tanpa OTP → pilih ekspedisi → daftar kendaraan → nomor antrian dan QR.
 2. Gudang: cari antrian → mulai muat → pilih barang/satuan otomatis → input qty → revisi dengan alasan → selesai muat.
 3. Timbangan: scan QR → input kosong/isi → netto dihitung backend.
 4. Satpam: scan QR → verifikasi data → indikator hijau → konfirmasi kendaraan keluar.
 5. Admin: monitoring, filter nopol/status, pagination, grafik tujuh hari, master barang/ekspedisi/akun, detail dan audit, ekspor Excel, role dinamis, direct permission user, ganti password, dan audit aktivitas sistem.
 
-OTP kini menggunakan **Whatsmeow langsung di backend Go**. Default Compose `OTP_PROVIDER=whatsmeow`; admin membuka **WhatsApp OTP** untuk memasangkan nomor pengirim melalui QR sebelum driver login. Sesi disimpan di PostgreSQL. Untuk simulasi tanpa pesan nyata, pilih `OTP_PROVIDER=console` pada development saja; mode ini ditolak pada production. [Panduan WhatsApp OTP](docs/whatsapp-otp.md).
+Login supir tidak memakai OTP. Nomor HP hanya menjadi kontak untuk satpam; sesi supir hanya dapat melihat kunjungan yang dibuatnya. Default `OTP_PROVIDER=disabled`. Lihat [panduan registrasi supir](docs/driver-contact.md).
 
 ## Pengujian
 
@@ -150,7 +150,7 @@ python3 scripts/smoke.py "http://$address"
 docker compose -f infra/compose.smoke.yaml down
 ```
 
-Integration test memverifikasi status, revisi, duplikasi kunjungan, net weight, dua gate out bersamaan, privasi driver, RBAC, dan OTP sekali pakai. Test RBAC/migrasi/seeder memakai schema terisolasi yang dibersihkan; test transaksi memakai fixture unik. Tetap gunakan database/container test khusus. Android saat ini diverifikasi melalui build dan lint; belum memiliki instrumentation test pada perangkat.
+Integration test memverifikasi status, revisi, duplikasi kunjungan, net weight, dua gate out bersamaan, privasi driver, RBAC, sesi kontak tanpa OTP, dan isolasi kunjungan antar sesi. Test RBAC/migrasi/seeder memakai schema terisolasi yang dibersihkan; test transaksi memakai fixture unik. Tetap gunakan database/container test khusus. Android saat ini diverifikasi melalui build dan lint; belum memiliki instrumentation test pada perangkat.
 
 ## Deployment
 

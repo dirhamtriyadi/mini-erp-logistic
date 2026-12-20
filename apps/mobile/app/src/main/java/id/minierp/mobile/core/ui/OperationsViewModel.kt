@@ -61,10 +61,9 @@ class OperationsViewModel : ViewModel() {
                 val failedPath = (e as? HttpException)?.response()?.raw()?.request?.url?.encodedPath
                 val isLoginRequest = failedPath in setOf(
                     "/api/v1/auth/login",
-                    "/api/v1/auth/otp/request",
-                    "/api/v1/auth/otp/verify",
+                    "/api/v1/auth/driver/contact",
                 )
-                // A rejected login/OTP is not an expired session. Only protected
+                // A rejected login/contact request is not an expired session. Only protected
                 // requests made with an existing session should force sign-out.
                 val hasSession = mutable.value.user != null && !repository.token.isNullOrBlank()
                 if (e is HttpException && e.code() == 401 && hasSession && !isLoginRequest) {
@@ -127,18 +126,8 @@ class OperationsViewModel : ViewModel() {
         signedIn(repository.api.login(mapOf("username" to username, "password" to password)).data)
     }
 
-    fun requestOTP(phone: String) = run {
-        val result = repository.api.requestOTP(mapOf("phone" to phone)).data
-        mutable.update {
-            it.copy(
-                message =
-                    result.dev_code?.let { code -> "OTP development: $code" } ?: result.message
-            )
-        }
-    }
-
-    fun verifyOTP(phone: String, code: String) = run {
-        signedIn(repository.api.verifyOTP(mapOf("phone" to phone, "code" to code)).data)
+    fun driverContact(phone: String) = run {
+        signedIn(repository.api.driverContact(mapOf("phone" to phone)).data)
     }
 
     fun refresh(query: String = this.query, page: Int = currentPage, status: String? = statusFilter, sort: String = sortBy, direction: String = order, forceCatalog: Boolean = false) {

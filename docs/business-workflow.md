@@ -6,7 +6,7 @@ Stack: Go/Gin + GORM + PostgreSQL, Next.js + shadcn/ui + Zod + React Hook Form, 
 
 | Kebutuhan            | Implementasi                                                                                                                                                                                                                |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Driver login HP      | OTP; input Android menerima 08… / 62… / +62… dan mengirim E.164. OTP melalui Whatsmeow setelah nomor pengirim dipasangkan. dev_code hanya pada OTP_PROVIDER=console di development/test.                                    |
+| Driver login HP      | Nomor HP kontak tanpa OTP; menerima 08… / 62… / +62…; sesi terpisah hanya melihat kunjungan yang dibuatnya.                                                                                                                 |
 | Registrasi           | Nopol, nama supir, ekspedisi; menghasilkan nomor antrian dari sequence PostgreSQL dan UUID kunjungan. Satu kunjungan aktif per kendaraan.                                                                                   |
 | QR                   | Android menampilkan QR `{"id":"UUID"}` tanpa data pribadi. Petugas scan lalu mengambil detail dari API dengan autentikasi dan RBAC. Pencarian nopol/input ID sebagai alternatif.                                            |
 | Gudang               | Daftar/cari/filter/urutkan antrian → Mulai muat → pilih barang → satuan otomatis → qty → Simpan. Mendukung beberapa barang.                                                                                                 |
@@ -30,8 +30,8 @@ Stack: Go/Gin + GORM + PostgreSQL, Next.js + shadcn/ui + Zod + React Hook Form, 
 3. Tambahkan ekspedisi dan barang nyata beserta satuan melalui menu masing-masing. Jangan mengubah satuan barang untuk merepresentasikan produk berbeda; buat kode barang baru. Muatan menyimpan snapshot satuan saat transaksi.
 4. Buat akun gudang, timbang, satpam di Users; berikan role awal yang sesuai atau permission langsung. Berikan password awal kepada pemilik akun melalui saluran yang sesuai; masing-masing dapat menggantinya di Android → Akun.
 5. Build/install APK debug menggunakan origin API yang dapat dijangkau HP, misalnya `-PapiBaseUrl=http://192.168.1.34:8081`. Base URL tanpa `/api/v1`. [Panduan LAN](development-lan.md).
-6. Driver memilih login Driver, memasukkan HP, meminta OTP, lalu login. Pada mode console development kode tampil di pesan aplikasi; pada mode whatsmeow kode dikirim ke WhatsApp dan tidak ditampilkan aplikasi.
-7. Driver membuka Daftar → mengisi kendaraan → mendaftar → menyimpan/menunjukkan QR pada layar detail. Daftar kunjungan driver hanya miliknya. Admin/petugas tanpa HP terverifikasi tidak ditawari registrasi driver.
+6. Driver memilih Driver, mengisi nomor HP kontak, lalu langsung melanjutkan ke registrasi tanpa OTP.
+7. Driver membuka Daftar → mengisi kendaraan → mendaftar → menyimpan/menunjukkan QR pada layar detail. Daftar kunjungan supir hanya milik sesi yang sedang digunakan. Simpan QR sebelum keluar; nomor HP tidak memulihkan kunjungan dari sesi lain.
 8. Gudang login Petugas → Antrian → cari/pilih kendaraan → Mulai muat → tambah barang/qty → revisi bila perlu → Selesai muat.
 9. Timbang scan QR atau cari nopol → periksa muatan → isi berat → Simpan timbang.
 10. Satpam scan QR atau cari nopol → pastikan IZIN KELUAR → Catat kendaraan keluar → konfirmasi. Kunjungan sudah keluar tidak dapat diproses keluar lagi.
@@ -59,7 +59,7 @@ Migrasi `006_visit_stages.sql` menambah registered/waiting_exit; kunjungan lama 
 
 ## Konfigurasi produksi dan batas pembuktian
 
-Implementasi fitur tidak otomatis mengaktifkan layanan eksternal. Sebelum penggunaan produksi, isi domain/HTTPS, pairing nomor pengirim pada menu WhatsApp OTP, signing key Android, serta secret/variable GitHub deployment sesuai [deployment](deployment.md). Release APK unsigned dengan URL contoh bukan aplikasi yang siap dibagikan ke pengguna. Data master dan akun petugas juga harus diisi oleh pemilik operasional.
+Implementasi fitur tidak otomatis mengaktifkan layanan eksternal. Sebelum penggunaan produksi, isi domain/HTTPS, signing key Android, serta secret/variable GitHub deployment sesuai [deployment](deployment.md). Release APK unsigned dengan URL contoh bukan aplikasi yang siap dibagikan ke pengguna. Data master dan akun petugas juga harus diisi oleh pemilik operasional.
 
 Aplikasi memerlukan jaringan untuk transaksi; kamera QR menggunakan Google Play services. Tidak ada antrean write offline, integrasi mesin timbang serial/Bluetooth, pembatalan kunjungan, atau pembukaan kembali muatan final. Hal-hal itu bukan bagian alur V1 yang diminta. Token native masih dalam memori sehingga login ulang diperlukan setelah proses aplikasi mati.
 
@@ -69,7 +69,7 @@ Tes perangkat/emulator dan UAT perubahan ini ditunda atas permintaan pengguna. B
 
 ## Menjalankan seluruh alur melalui web
 
-1. Buka web → pilih **Driver** pada halaman login → masukkan HP → Kirim OTP → Masuk. Login petugas tetap menggunakan username/password pada pilihan **Petugas**.
+1. Buka web → pilih **Driver** pada halaman login → masukkan nomor HP kontak → Lanjut ke registrasi. Login petugas tetap menggunakan username/password pada pilihan **Petugas**.
 2. Driver → **Registrasi kendaraan** → isi nopol, nama supir, ekspedisi → **Daftar dan buat QR**. Halaman kunjungan menampilkan antrian dan QR yang dapat diunduh sebagai SVG.
 3. Petugas → **Operasional** → cari nopol pada tabel → menu titik tiga → **Proses kendaraan**. Alternatif: kamera, unggah gambar QR, atau tempel isi QR/UUID. Detail tetap dibatasi permission/ownership backend.
 4. Gudang → **Mulai muat** → pilih barang (satuan otomatis), qty → **Simpan muatan**. Revisi qty membutuhkan pilihan muatan dan alasan. **Selesai muat** meminta konfirmasi dan hanya aktif setelah ada muatan.
@@ -77,7 +77,7 @@ Tes perangkat/emulator dan UAT perubahan ini ditunda atas permintaan pengguna. B
 6. Satpam → buka kunjungan → periksa kartu **IZIN KELUAR** → **Kendaraan keluar** → konfirmasi. Waktu WIB dan snapshot nama petugas tampil setelah tersimpan.
 7. Monitoring, laporan Excel, dan audit tetap tersedia. Proses bisa berpindah antara browser dan Android tanpa memindahkan data manual. Detail web memperbarui status setiap 10 detik saat terlihat, kecuali fokus sedang di formulir atau dialog konfirmasi terbuka; tombol refresh manual juga tersedia.
 
-Nomor HP pada registrasi berasal dari login OTP terverifikasi. Role admin tidak otomatis memperoleh identitas driver; pengelolaan akses tidak mengubah aturan ini. Untuk mendaftarkan kunjungan sebagai driver melalui web, gunakan pilihan login Driver. Menu/tombol ditentukan permission efektif, bukan nama role.
+Nomor HP pada registrasi berasal dari formulir kontak supir, tanpa verifikasi OTP. Role admin tidak otomatis memperoleh identitas driver; pengelolaan akses tidak mengubah aturan ini. Untuk mendaftarkan kunjungan sebagai driver melalui web, gunakan pilihan login Driver. Menu/tombol ditentukan permission efektif, bukan nama role.
 
 Barang web di-cache di memori browser selama 5 menit per user; seluruh halaman katalog diambil agar dropdown tidak terpotong. Tombol **Perbarui master barang** mengabaikan cache. Logout/login ulang dan sesi berakhir membersihkan cache. Backend tetap memeriksa barang aktif dan mengambil satuan canonical ketika menyimpan.
 
@@ -90,3 +90,5 @@ Dashboard web juga menampilkan distribusi tujuh status untuk kunjungan yang terd
 Netto per ekspedisi dijumlahkan dari penimbangan hari ini (WIB), termasuk kendaraan yang mendaftar pada hari sebelumnya. Angka utama menggunakan kg, dengan ringkasan konversi ton. Semua ekspedisi yang memiliki penimbangan ditampilkan, diurutkan netto terbesar. Grafik bukan agregasi qty barang, karena satuan barang dapat berbeda. Semua widget dashboard dibaca dari satu snapshot database dan diperbarui setiap 10 detik. Tampilan mengikuti komponen Mini ERP serta tema terang/gelap, bukan menyalin tampilan video referensi.
 
 Pengelolaan Sampah, reset password berizin, dan pilihan role/permission dengan pencarian dijelaskan di [panduan akses pengguna](trash-and-user-access.md).
+
+Detail sesi, kontak satpam, dan upgrade dijelaskan di [registrasi supir tanpa OTP](driver-contact.md).

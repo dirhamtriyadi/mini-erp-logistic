@@ -159,7 +159,9 @@ export default function DashboardScreen() {
           principal.current = { user: me, checkedAt: Date.now() };
           setUser(me);
           setSigned(true);
-          if (me.phone && pathname === "/") router.push("/admin/operations");
+          if (me.driver_session_id) router.push("/admin/registration");
+          else if (me.phone && pathname === "/")
+            router.push("/admin/operations");
         }}
       />
     );
@@ -210,7 +212,7 @@ export default function DashboardScreen() {
               {tab === "trash"
                 ? "Sampah"
                 : tab === "whatsapp"
-                  ? "Koneksi WhatsApp OTP"
+                  ? "Koneksi WhatsApp"
                   : tab === "operations"
                     ? "Operasional kendaraan"
                     : tab === "registration"
@@ -231,7 +233,7 @@ export default function DashboardScreen() {
               {tab === "trash"
                 ? "Sampah"
                 : tab === "whatsapp"
-                  ? "Hubungkan nomor pengirim untuk login driver."
+                  ? "Integrasi WhatsApp opsional. Login supir tidak memakai OTP."
                   : tab === "operations"
                     ? "Jalankan proses muat, timbang, dan keluar sesuai akses Anda."
                     : tab === "registration"
@@ -278,7 +280,7 @@ export default function DashboardScreen() {
         ) : tab === "operations" && pathname.split("/")[3] ? (
           user && (
             <VisitWorkspace
-              key={`${user.user_id}:${pathname}`}
+              key={`${user.driver_session_id || user.user_id}:${pathname}`}
               id={pathname.split("/")[3]}
               user={user}
             />
@@ -633,8 +635,9 @@ export default function DashboardScreen() {
             {selected &&
               (can(user, "visits.read") ||
                 (can(user, "visits.read.own") &&
-                  !!user?.phone &&
-                  selected.phone === user.phone)) && (
+                  (user?.driver_session_id
+                    ? selected.driver_session_id === user.driver_session_id
+                    : !!user?.phone && selected.phone === user.phone))) && (
                 <DetailDialog
                   open
                   onClose={() => setSelected(null)}
@@ -644,6 +647,15 @@ export default function DashboardScreen() {
                   <p>
                     {selected.driver_name} · {selected.expedition.name} ·{" "}
                     {statuses[selected.status]}
+                  </p>
+                  <p>
+                    Kontak supir:{" "}
+                    <a
+                      className="text-primary underline"
+                      href={`tel:${selected.phone}`}
+                    >
+                      {selected.phone}
+                    </a>
                   </p>
                   {selected.loads?.map((l) => (
                     <p key={l.id}>

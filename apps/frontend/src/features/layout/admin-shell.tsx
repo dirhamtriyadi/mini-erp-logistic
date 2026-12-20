@@ -54,7 +54,7 @@ import {
 } from "@/components/ui/sidebar";
 
 const pages: Record<string, string> = {
-  whatsapp: "WhatsApp OTP",
+  whatsapp: "WhatsApp",
   trash: "Sampah",
   monitor: "Monitoring",
   operations: "Operasional",
@@ -130,7 +130,7 @@ function AppSidebar({
       ? [{ id: "trash", label: "Sampah", icon: Trash2 }]
       : []),
     ...(can(user, "whatsapp.manage")
-      ? [{ id: "whatsapp", label: "WhatsApp OTP", icon: ShieldCheck }]
+      ? [{ id: "whatsapp", label: "WhatsApp", icon: ShieldCheck }]
       : []),
     ...(can(user, "access.manage")
       ? [
@@ -219,10 +219,12 @@ function AppSidebar({
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                  <DropdownMenuItem onSelect={() => navigate("password")}>
-                    <KeyRound />
-                    Ganti password
-                  </DropdownMenuItem>
+                  {!user?.driver_session_id && (
+                    <DropdownMenuItem onSelect={() => navigate("password")}>
+                      <KeyRound />
+                      Ganti password
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem

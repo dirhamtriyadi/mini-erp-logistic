@@ -66,10 +66,11 @@ func main() {
 	}
 	provider := os.Getenv("OTP_PROVIDER")
 	if provider == "" {
-		provider = "whatsmeow"
+		provider = "disabled"
 	}
 	var messaging *whatsapp.Service
 	switch provider {
+	case "disabled":
 	case "whatsmeow":
 		messaging, err = whatsapp.New(context.Background(), os.Getenv("DATABASE_URL"), db)
 		if err != nil {
@@ -81,7 +82,7 @@ func main() {
 			log.Fatal("console OTP provider is forbidden in production")
 		}
 	default:
-		log.Fatal("OTP_PROVIDER must be whatsmeow or console")
+		log.Fatal("OTP_PROVIDER must be disabled, whatsmeow or console")
 	}
 	server := &http.Server{Addr: ":8080", Handler: httpapi.New(db, messaging), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
 	go func() {

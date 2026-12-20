@@ -110,7 +110,7 @@ export default function RolesPage({ onChange }: { onChange: () => void }) {
       editor={(row, saved) => (
         <RoleForm key={row?.id ?? "new"} row={row} saved={saved} />
       )}
-      deleteDescription="Pindahkan role ini ke Sampah? Akses dari role berhenti berlaku hingga dipulihkan. Permission langsung tetap berlaku. Role bawaan login OTP tidak dapat dihapus."
+      deleteDescription="Pindahkan role ini ke Sampah? Akses dari role berhenti berlaku hingga dipulihkan. Permission langsung tetap berlaku. Role bawaan registrasi supir tidak dapat dihapus."
     />
   );
 }

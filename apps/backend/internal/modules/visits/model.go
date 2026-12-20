@@ -11,19 +11,20 @@ type Vehicle struct {
 }
 
 type Visit struct {
-	ID           string             `json:"id" gorm:"type:uuid"`
-	QueueNumber  string             `json:"queue_number"`
-	VehicleID    uint               `json:"vehicle_id"`
-	Vehicle      Vehicle            `json:"vehicle"`
-	DriverName   string             `json:"driver_name"`
-	Phone        string             `json:"phone"`
-	ExpeditionID uint               `json:"expedition_id"`
-	Expedition   catalog.Expedition `json:"expedition"`
-	Status       string             `json:"status"`
-	CreatedAt    time.Time          `json:"created_at"`
-	Loads        []Load             `json:"loads"`
-	Weighing     *Weighing          `json:"weighing"`
-	GateOut      *GateOut           `json:"gate_out"`
+	DriverSessionID *string            `json:"driver_session_id,omitempty" gorm:"type:uuid"`
+	ID              string             `json:"id" gorm:"type:uuid"`
+	QueueNumber     string             `json:"queue_number"`
+	VehicleID       uint               `json:"vehicle_id"`
+	Vehicle         Vehicle            `json:"vehicle"`
+	DriverName      string             `json:"driver_name"`
+	Phone           string             `json:"phone"`
+	ExpeditionID    uint               `json:"expedition_id"`
+	Expedition      catalog.Expedition `json:"expedition"`
+	Status          string             `json:"status"`
+	CreatedAt       time.Time          `json:"created_at"`
+	Loads           []Load             `json:"loads"`
+	Weighing        *Weighing          `json:"weighing"`
+	GateOut         *GateOut           `json:"gate_out"`
 }
 
 type Load struct {

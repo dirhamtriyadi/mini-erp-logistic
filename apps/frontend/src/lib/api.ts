@@ -92,6 +92,7 @@ export async function apiAll<T>(path: string): Promise<T[]> {
   throw new Error("Daftar pilihan terlalu besar untuk dimuat.");
 }
 export type Visit = {
+  driver_session_id?: string;
   id: string;
   queue_number: string;
   driver_name: string;

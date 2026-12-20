@@ -1,7 +1,6 @@
 package identity
 
 import (
-	"errors"
 	"fmt"
 	"mini-erp/backend/internal/platform/apperror"
 	"mini-erp/backend/internal/platform/httpx"
@@ -329,6 +328,10 @@ func (a API) updateUser(c *gin.Context) {
 // @Failure 503 {object} response.Envelope
 // @Router /api/v1/me/password [post]
 func (a API) changePassword(c *gin.Context) {
+	if Current(c).DriverSessionID != "" {
+		response.Error(c, 403, "Sesi kontak supir tidak memiliki password", nil)
+		return
+	}
 	var in ChangePasswordInput
 	if !a.Bind(c, &in) {
 		return
@@ -608,86 +611,23 @@ func (a API) login(c *gin.Context) {
 }
 
 // requestOTP godoc
-// @Summary requestOTP
+// @Summary OTP login is disabled
 // @Tags Authentication
 // @Produce json
-// @Description Public endpoint.
-// @Accept json
-// @Param body body OTPRequestInput true "Request body"
-// @Success 200 {object} response.Envelope{data=OTPResult}
-// @Failure 400 {object} response.Envelope
-// @Failure 401 {object} response.Envelope
-// @Failure 403 {object} response.Envelope
-// @Failure 404 {object} response.Envelope
-// @Failure 409 {object} response.Envelope
-// @Failure 413 {object} response.Envelope
-// @Failure 415 {object} response.Envelope
-// @Failure 422 {object} response.Envelope
-// @Failure 429 {object} response.Envelope
-// @Failure 500 {object} response.Envelope
-// @Failure 503 {object} response.Envelope
+// @Failure 410 {object} response.Envelope
 // @Router /api/v1/auth/otp/request [post]
 func (a API) requestOTP(c *gin.Context) {
-	var in OTPRequestInput
-	if !a.Bind(c, &in) {
-		return
-	}
-	c.Set("audit_subject", "phone:"+in.Phone)
-	code, err := a.Auth.RequestOTP(in.Phone)
-	if err != nil {
-		if errors.Is(err, ErrOTPCooldown) {
-			c.Header("Retry-After", "60")
-			response.Error(c, 429, "Tunggu 60 detik sebelum meminta OTP lagi", nil)
-		} else if errors.Is(err, ErrOTPDelivery) {
-			response.Error(c, 503, "Layanan pengiriman OTP tidak tersedia", nil)
-		} else {
-			httpx.Fail(c, err)
-		}
-		return
-	}
-	out := gin.H{"message": "OTP dikirim"}
-	if !a.Auth.Production && a.Auth.Sender == nil && code != "" {
-		out["dev_code"] = code
-	}
-	response.Success(c, 200, out)
+	response.Error(c, 410, "Login OTP dinonaktifkan. Gunakan formulir nomor kontak supir.", nil)
 }
 
 // verifyOTP godoc
-// @Summary verifyOTP
+// @Summary OTP login is disabled
 // @Tags Authentication
 // @Produce json
-// @Description Public endpoint.
-// @Accept json
-// @Param body body OTPVerifyInput true "Request body"
-// @Success 200 {object} response.Envelope{data=Session}
-// @Failure 400 {object} response.Envelope
-// @Failure 401 {object} response.Envelope
-// @Failure 403 {object} response.Envelope
-// @Failure 404 {object} response.Envelope
-// @Failure 409 {object} response.Envelope
-// @Failure 413 {object} response.Envelope
-// @Failure 415 {object} response.Envelope
-// @Failure 422 {object} response.Envelope
-// @Failure 429 {object} response.Envelope
-// @Failure 500 {object} response.Envelope
-// @Failure 503 {object} response.Envelope
+// @Failure 410 {object} response.Envelope
 // @Router /api/v1/auth/otp/verify [post]
 func (a API) verifyOTP(c *gin.Context) {
-	var in OTPVerifyInput
-	if !a.Bind(c, &in) {
-		return
-	}
-	c.Set("audit_subject", "phone:"+in.Phone)
-	if !a.Auth.VerifyOTP(in.Phone, in.Code) {
-		response.Error(c, 401, "OTP salah atau kedaluwarsa", nil)
-		return
-	}
-	user, err := a.Auth.OTPUser(in.Phone)
-	if err != nil {
-		httpx.Fail(c, err)
-		return
-	}
-	a.Auth.Respond(c, user)
+	response.Error(c, 410, "Login OTP dinonaktifkan. Gunakan formulir nomor kontak supir.", nil)
 }
 
 // me godoc

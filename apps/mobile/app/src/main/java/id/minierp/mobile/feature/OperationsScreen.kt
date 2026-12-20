@@ -25,7 +25,7 @@ fun OperationsScreen(themeMode: ThemeMode, onThemeChange: (ThemeMode) -> Unit, v
     val user = state.user
     val canRegister = state.can("visits.create") && !user?.phone.isNullOrBlank()
     val canRead = state.can("visits.read") || state.can("visits.read.own")
-    var destination by rememberSaveable(user?.user_id) { mutableStateOf(if (canRead) "queue" else if (canRegister) "register" else "account") }
+    var destination by rememberSaveable(user?.user_id, user?.driver_session_id) { mutableStateOf(if (!user?.driver_session_id.isNullOrBlank() && canRegister) "register" else if (canRead) "queue" else if (canRegister) "register" else "account") }
     val current = if (destination == "queue" && !canRead || destination == "register" && !canRegister) "account" else destination
     val snackbars = remember { SnackbarHostState() }
     LaunchedEffect(state.error, state.message) { (state.error ?: state.message)?.let { snackbars.showSnackbar(it, withDismissAction = true) } }

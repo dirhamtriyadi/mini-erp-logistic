@@ -12,7 +12,7 @@ Audit sistem tersedia lewat menu **Audit aktivitas**, `GET /api/v1/admin/activit
 
 Log mencakup timestamp database, request ID, ID/nama pelaku terverifikasi, DB user, aksi, route/method, ID resource, status HTTP, durasi, IP peer, dan user agent. Login/OTP yang gagal menyimpan `attempted_subject` (username/HP yang dicoba) sebagai input pengguna, **bukan pelaku yang dianggap sudah terautentikasi**. Login berhasil dan logout dengan sesi valid memiliki atribusi user.
 
-Perubahan dicatat untuk user/soft-delete/password marker, role, permission, ketiga tabel grant RBAC, default OTP, barang, ekspedisi, kendaraan, kunjungan, muatan, revisi, timbang, gate-out, audit kunjungan, dan challenge OTP. Seeder diberi nama pelaku `system:seed`. Mutasi SQL langsung tanpa konteks request diberi pelaku `database:<db_user>` dan request ID kosong.
+Perubahan dicatat untuk user/soft-delete/password marker, role, permission, ketiga tabel grant RBAC, default OTP, barang, ekspedisi, kendaraan, kunjungan, muatan, revisi, timbang, gate-out, audit kunjungan, challenge OTP historis, dan sesi kontak supir. Sesi kontak memakai actor `driver-session:<UUID>` tanpa ID user; nomor HP bukan identitas terverifikasi. Seeder diberi nama pelaku `system:seed`. Mutasi SQL langsung tanpa konteks request diberi pelaku `database:<db_user>` dan request ID kosong.
 
 Password, hash password, OTP/kode OTP, hash OTP, token, cookie, Authorization, dan body request/response mentah **tidak disimpan**. Perubahan kredensial ditandai `credential_changed` tanpa menyalin nilainya. SQL logger produksi tidak mencetak parameter SQL dan recovery tidak mendump header request. Log tetap mengandung data operasional/identitas yang diperlukan untuk investigasi; akses dibatasi permission audit.
 

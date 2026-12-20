@@ -32,7 +32,7 @@ func RegisterRoutes(group *gin.RouterGroup, service *Service) {
 func (a API) status(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	if a.Service == nil {
-		response.Success(c, 200, Status{Provider: "console", State: "disabled", Message: "OTP simulasi aktif. Pilih OTP_PROVIDER=whatsmeow dan restart backend untuk mengirim WhatsApp."})
+		response.Success(c, 200, Status{Provider: "disabled", State: "disabled", Message: "Integrasi WhatsApp nonaktif. Supir mendaftar dengan nomor kontak tanpa OTP."})
 		return
 	}
 	response.Success(c, 200, a.Service.Status())
