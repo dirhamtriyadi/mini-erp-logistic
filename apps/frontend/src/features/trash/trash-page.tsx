@@ -1,4 +1,5 @@
 "use client";
+import { formatPlate } from "@/lib/plate";
 import { useEffect, useState } from "react";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { api, apiPage, type PageResult } from "@/lib/api";
@@ -26,7 +27,7 @@ import {
 import { RowActions } from "@/components/shared/row-actions";
 import { FormError } from "@/features/access/form-parts";
 import { clearCatalogCache } from "@/features/operations/catalog";
-type Entry = { id: number; name: string; deleted_at: string };
+type Entry = { id: number | string; name: string; deleted_at: string };
 const resources = [
   { key: "users", label: "Users", permission: "access.manage" },
   { key: "roles", label: "Roles", permission: "access.manage" },
@@ -40,14 +41,32 @@ export default function TrashPage({
   user: Principal;
   onChange: () => void;
 }) {
-  const allowed = resources.filter((r) => can(user, r.permission));
+  const allowed = [
+    ...resources.filter((r) => can(user, r.permission)),
+    ...["vehicles", "visits"]
+      .filter((r) =>
+        ["delete", "restore", "purge"].some((a) => can(user, r + "." + a)),
+      )
+      .map((r) => ({
+        key: r,
+        label: r === "vehicles" ? "Kendaraan" : "Operasional",
+        permission: r + ".delete",
+      })),
+  ];
   const [resource, setResource] = useState(allowed[0]?.key ?? "");
+  const operational = ["vehicles", "visits"].includes(resource);
+  const mayRestore = can(
+    user,
+    operational ? resource + ".restore" : "trash.restore",
+  );
+  const mayPurge = can(user, operational ? resource + ".purge" : "trash.purge");
+  const [reason, setReason] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   const [sort, setSort] = useState("deleted_at");
   const [order, setOrder] = useState("desc");
-  const [selected, setSelected] = useState<number[]>([]);
+  const [selected, setSelected] = useState<(number | string)[]>([]);
   const [result, setResult] = useState<PageResult<Entry> | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -57,7 +76,7 @@ export default function TrashPage({
   const [revision, setRevision] = useState(0);
   const [pending, setPending] = useState<{
     action: "restore" | "purge";
-    ids: number[];
+    ids: (number | string)[];
     all: boolean;
   } | null>(null);
   const resourceAllowed =
@@ -78,7 +97,20 @@ export default function TrashPage({
             setPage(Math.max(1, data.meta.total_pages));
             return;
           }
-          setResult(data);
+          setResult(
+            resource === "vehicles"
+              ? {
+                  ...data,
+                  data: data.data.map((row) => ({
+                    ...row,
+                    name: row.name
+                      .split(" · ")
+                      .map((part, i) => (i === 0 ? formatPlate(part) : part))
+                      .join(" · "),
+                  })),
+                }
+              : data,
+          );
         }
       } catch (e) {
         if (live) {
@@ -100,8 +132,13 @@ export default function TrashPage({
     setSelected([]);
     setNotice("");
   };
-  const ask = (action: "restore" | "purge", ids: number[], all = false) => {
+  const ask = (
+    action: "restore" | "purge",
+    ids: (number | string)[],
+    all = false,
+  ) => {
     setModalError("");
+    setReason("");
     setPending({ action, ids, all });
   };
   if (!allowed.length || !can(user, "trash.read"))
@@ -120,7 +157,8 @@ export default function TrashPage({
           <CardTitle>Sampah</CardTitle>
           <p className="text-sm text-muted-foreground">
             Pulihkan data yang terhapus atau hapus permanen data yang tidak lagi
-            digunakan. Riwayat transaksi dan audit tetap disimpan.
+            digunakan. Audit tetap disimpan. Hapus permanen operasional juga
+            menghapus data muatan, timbang, dan gerbang terkait.
           </p>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -128,6 +166,7 @@ export default function TrashPage({
             <label>
               Jenis data
               <select
+                aria-label="Jenis data"
                 value={resource}
                 onChange={(e) => {
                   setResource(e.target.value);
@@ -215,7 +254,7 @@ export default function TrashPage({
                 <span className="mr-auto text-sm text-muted-foreground">
                   {selected.length} dipilih pada halaman ini
                 </span>
-                {can(user, "trash.restore") && (
+                {mayRestore && (
                   <>
                     <Button
                       variant="outline"
@@ -234,7 +273,7 @@ export default function TrashPage({
                     </Button>
                   </>
                 )}
-                {can(user, "trash.purge") && (
+                {mayPurge && (
                   <Button
                     variant="destructive"
                     disabled={busy || loading || !selected.length}
@@ -319,13 +358,12 @@ export default function TrashPage({
                           })}
                         </TableCell>
                         <TableCell>
-                          {(can(user, "trash.restore") ||
-                            can(user, "trash.purge")) && (
+                          {(mayRestore || mayPurge) && (
                             <RowActions
                               label={row.name}
                               disabled={busy}
                               actions={[
-                                ...(can(user, "trash.restore")
+                                ...(mayRestore
                                   ? [
                                       {
                                         label: "Pulihkan",
@@ -335,7 +373,7 @@ export default function TrashPage({
                                       },
                                     ]
                                   : []),
-                                ...(can(user, "trash.purge")
+                                ...(mayPurge
                                   ? [
                                       {
                                         label: "Hapus permanen",
@@ -409,12 +447,23 @@ export default function TrashPage({
                 " Jika salah satu data masih digunakan, seluruh operasi dibatalkan."}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {operational && (
+            <label>
+              Alasan tindakan
+              <Input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                maxLength={500}
+                disabled={busy}
+              />
+            </label>
+          )}
           <FormError message={modalError} />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Batal</AlertDialogCancel>
             <Button
               variant={pending?.action === "purge" ? "destructive" : "default"}
-              disabled={busy}
+              disabled={busy || (operational && reason.trim().length < 3)}
               onClick={async () => {
                 if (!pending || busy) return;
                 setBusy(true);
@@ -422,7 +471,16 @@ export default function TrashPage({
                 try {
                   const res = await api<{ affected: number }>(
                     `/admin/trash/${resource}/${pending.action}`,
-                    pending.all ? { all: true } : { ids: pending.ids },
+                    {
+                      ...(pending.all
+                        ? { all: true }
+                        : {
+                            ids: operational
+                              ? pending.ids.map(String)
+                              : pending.ids,
+                          }),
+                      ...(operational ? { reason: reason.trim() } : {}),
+                    },
                   );
                   setNotice(
                     `${res.affected} data berhasil ${pending.action === "restore" ? "dipulihkan" : "dihapus permanen"}.`,

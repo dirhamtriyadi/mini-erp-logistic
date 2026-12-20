@@ -5,6 +5,11 @@ import id.minierp.mobile.core.model.*
 import retrofit2.http.*
 
 interface LogisticsApi {
+ @PATCH("api/v1/{resource}/{id}") suspend fun editIdentity(@Path("resource") resource:String,@Path("id") id:String,@Body body:Map<String,@JvmSuppressWildcards Any>):ApiResponse<JsonObject>
+ @HTTP(method="DELETE",path="api/v1/{resource}/{id}",hasBody=true) suspend fun softDelete(@Path("resource") resource:String,@Path("id") id:String,@Body body:Map<String,String>):ApiResponse<JsonObject>
+ @GET("api/v1/admin/trash/{resource}") suspend fun trash(@Path("resource") resource:String,@Query("q") q:String="",@Query("page") page:Int=1):ApiResponse<List<TrashEntry>>
+ @POST("api/v1/admin/trash/{resource}/{action}") suspend fun manageTrash(@Path("resource") resource:String,@Path("action") action:String,@Body body:Map<String,@JvmSuppressWildcards Any>):ApiResponse<JsonObject>
+
     @POST("api/v1/auth/logout") suspend fun logout(): retrofit2.Response<Unit>
 
     @POST("api/v1/me/password")

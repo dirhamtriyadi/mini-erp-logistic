@@ -42,12 +42,12 @@ import (
 // @Router /api/v1/visits [get]
 func (a API) list(c *gin.Context) {
 	cols := httpx.Columns("visits", "id", "queue_number", "driver_name", "status", "created_at")
-	cols["plate"] = clause.Column{Table: "vehicles", Name: "plate"}
+	cols["plate"] = clause.Column{Table: "visits", Name: "plate_at_entry"}
 	o, ok := httpx.ParseListQuery(c, cols, "created_at", "desc", "status", "from", "to")
 	if !ok {
 		return
 	}
-	q := a.DB.WithContext(c.Request.Context()).Model(&Visit{}).Joins("JOIN vehicles ON vehicles.id = visits.vehicle_id").Preload("Vehicle").Preload("Expedition", func(db *gorm.DB) *gorm.DB { return db.Unscoped() })
+	q := a.DB.WithContext(c.Request.Context()).Model(&Visit{}).Joins("JOIN vehicles ON vehicles.id = visits.vehicle_id").Preload("Vehicle", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Expedition", func(db *gorm.DB) *gorm.DB { return db.Unscoped() })
 	if !identity.Current(c).Can("visits.read") {
 		if identity.Current(c).DriverSessionID != "" {
 			q = q.Where("visits.driver_session_id = ?", identity.Current(c).DriverSessionID)
@@ -60,7 +60,7 @@ func (a API) list(c *gin.Context) {
 	if o.Q != "" {
 		search := httpx.Like(o.Q)
 		plate := httpx.Like(plateSearch(o.Q))
-		q = q.Where("vehicles.plate ILIKE ? OR visits.driver_name ILIKE ? OR visits.queue_number ILIKE ?", plate, search, search)
+		q = q.Where("visits.plate_at_entry ILIKE ? OR visits.driver_name ILIKE ? OR visits.queue_number ILIKE ?", plate, search, search)
 	}
 	if o.Query.Has("status") {
 		status := o.Query.Get("status")

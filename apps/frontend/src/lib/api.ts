@@ -102,7 +102,7 @@ export type Visit = {
   gate_entry?: { user_name: string; created_at: string };
   cancellation?: Cancellation;
   cancellation_weighing_required?: boolean;
-  expedition: { name: string };
+  expedition: { id: number; name: string };
   status: string;
   created_at: string;
   loads?: {

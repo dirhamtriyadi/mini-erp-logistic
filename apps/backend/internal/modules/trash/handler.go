@@ -20,9 +20,9 @@ type API struct {
 // @Summary Daftar sampah
 // @Tags Trash
 // @Security BearerAuth
-// @Description Requires trash.read AND the resource management permission. Only deleted master data is returned.
+// @Description Requires trash.read AND the resource management permission. Vehicles/visits require trash.read and a corresponding delete/restore/purge permission. Only deleted records are returned.
 // @Produce json
-// @Param resource path string true "Resource" Enums(users,roles,items,expeditions)
+// @Param resource path string true "Resource" Enums(users,roles,items,expeditions,vehicles,visits)
 // @Param page query int false "Page" default(1)
 // @Param per_page query int false "Page size, max 100" default(50)
 // @Param q query string false "Nama"
@@ -47,11 +47,11 @@ func (a API) list(c *gin.Context) {
 // @Summary Pulihkan satu, terpilih, atau seluruh data sampah pada jenis yang dipilih
 // @Tags Trash
 // @Security BearerAuth
-// @Description Requires trash.read AND trash.restore AND resource management. Use ids (max 100) OR all=true. Atomic operation. Restore all ignores list search and pagination.
+// @Description Requires trash.read AND trash.restore AND resource management. For vehicles/visits use string ids and required reason (3-500 characters), with the corresponding resource.restore permission. Use ids (max 100) OR all=true. Atomic operation. Restore all ignores list search and pagination.
 // @Accept json
 // @Produce json
-// @Param resource path string true "Resource" Enums(users,roles,items,expeditions)
-// @Param body body BatchInput true "Selection"
+// @Param resource path string true "Resource" Enums(users,roles,items,expeditions,vehicles,visits)
+// @Param body body SelectionDocumentation true "Selection: numeric IDs for master data; string IDs and required reason for vehicles/visits"
 // @Success 200 {object} response.Envelope{data=BatchResult}
 // @Failure 403 {object} response.Envelope
 // @Failure 409 {object} response.Envelope
@@ -63,11 +63,11 @@ func (a API) restore(c *gin.Context) { a.mutate(c, "restore") }
 // @Summary Hapus permanen satu atau beberapa data sampah
 // @Tags Trash
 // @Security BearerAuth
-// @Description Requires trash.read AND trash.purge AND resource management. Explicit ids only (max 100). Referenced data cannot be purged. Atomic operation.
+// @Description Requires trash.read AND trash.purge AND resource management. For vehicles/visits use string ids and required reason (3-500 characters), with the corresponding resource.purge permission. Explicit ids only (max 100). Operational children are purged but immutable audit/revisions/returns remain. Referenced data cannot be purged. Atomic operation.
 // @Accept json
 // @Produce json
-// @Param resource path string true "Resource" Enums(users,roles,items,expeditions)
-// @Param body body BatchInput true "Selection"
+// @Param resource path string true "Resource" Enums(users,roles,items,expeditions,vehicles,visits)
+// @Param body body SelectionDocumentation true "Selection: numeric IDs for master data; string IDs and required reason for vehicles/visits"
 // @Success 200 {object} response.Envelope{data=BatchResult}
 // @Failure 403 {object} response.Envelope
 // @Failure 409 {object} response.Envelope

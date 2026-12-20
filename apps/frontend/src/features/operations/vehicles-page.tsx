@@ -23,7 +23,7 @@ import { can, type Principal } from "@/lib/access";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { RowActions } from "@/components/shared/row-actions";
+import ManagementMenu from "./management-menu";
 import { FormError } from "@/features/access/form-parts";
 import {
   AlertDialog,
@@ -166,7 +166,11 @@ function VehicleList({ user }: { user: Principal }) {
                     <td className="p-3">{v.driver_name}</td>
                     <td className="p-3">{v.expedition?.name || "—"}</td>
                     <td className="p-3">
-                      <RowActions
+                      <ManagementMenu
+                        user={user}
+                        resource="vehicles"
+                        id={v.qr_code}
+                        onDeleted={() => setVersion((x) => x + 1)}
                         label={formatPlate(v.plate)}
                         actions={[
                           {
@@ -215,6 +219,7 @@ function VehicleList({ user }: { user: Principal }) {
   );
 }
 function VehicleDetail({ user, qr }: { user: Principal; qr: string }) {
+  const router = useRouter();
   const [data, setData] = useState<VehicleLookup | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -261,6 +266,13 @@ function VehicleDetail({ user, qr }: { user: Principal; qr: string }) {
       <FormError message={error} />
       {data && (
         <>
+          <ManagementMenu
+            user={user}
+            resource="vehicles"
+            id={qr}
+            label={formatPlate(data.vehicle.plate)}
+            onDeleted={() => router.push("/admin/vehicles")}
+          />
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-3">

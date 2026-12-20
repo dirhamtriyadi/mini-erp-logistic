@@ -16,6 +16,28 @@ func RegisterRoutes(group *gin.RouterGroup, db *gorm.DB) {
 		}
 		handler := func(c *gin.Context) {
 			resource := c.Param("resource")
+			if resource == "vehicles" || resource == "visits" {
+				p := identity.Current(c)
+				allowed := p.Can(resource + "." + action)
+				if action == "list" {
+					allowed = p.Can(resource+".delete") || p.Can(resource+".restore") || p.Can(resource+".purge")
+				}
+				if !allowed {
+					response.Error(c, 403, "Tidak memiliki izin untuk tindakan ini", nil)
+					return
+				}
+				a := API{Handler: httpx.New(httpx.DB(c, db)), Resource: resource}
+				if action == "list" {
+					a.operationList(c)
+				} else {
+					a.operationMutate(c, action)
+				}
+				return
+			}
+			if action != "list" && !identity.Current(c).Can("trash."+action) {
+				response.Error(c, 403, "Tidak memiliki izin Sampah", nil)
+				return
+			}
 			key, ok := map[string]string{"users": "access.manage", "roles": "access.manage", "items": "items.manage", "expeditions": "expeditions.manage"}[resource]
 			if !ok {
 				response.Error(c, 404, "Jenis sampah tidak tersedia", nil)
@@ -35,7 +57,7 @@ func RegisterRoutes(group *gin.RouterGroup, db *gorm.DB) {
 		if action == "list" {
 			group.GET("/admin/trash/:resource", identity.RequireAny(permission), handler)
 		} else {
-			group.POST("/admin/trash/:resource/"+action, identity.RequireAny("trash.read"), identity.RequireAny(permission), handler)
+			group.POST("/admin/trash/:resource/"+action, identity.RequireAny("trash.read"), handler)
 		}
 	}
 }

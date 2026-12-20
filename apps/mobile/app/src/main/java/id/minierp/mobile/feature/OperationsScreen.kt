@@ -25,6 +25,7 @@ fun OperationsScreen(themeMode: ThemeMode, onThemeChange: (ThemeMode) -> Unit, v
     val user = state.user
     val canRegister = state.can("vehicles.manage") || (state.can("visits.create") && !user?.phone.isNullOrBlank())
     val canVehicles = listOf("vehicles.read", "vehicles.manage", "gate_in.create", "visits.read.own").any { state.can(it) }
+    val canTrash=state.can("trash.read") && listOf("vehicles","visits").any{r->listOf("delete","restore","purge").any{state.can("$r.$it")}}
     val detailOpen = state.selected != null || state.selectedVehicle != null
     val canRead = state.can("visits.read") || state.can("visits.read.own")
     var destination by rememberSaveable(user?.user_id, user?.driver_session_id) { mutableStateOf(if (!user?.driver_session_id.isNullOrBlank() && canRegister) "register" else if (canRead) "queue" else if (canRegister) "register" else "account") }
@@ -50,6 +51,7 @@ fun OperationsScreen(themeMode: ThemeMode, onThemeChange: (ThemeMode) -> Unit, v
                 if (canVehicles) NavigationBarItem(selected = current == "vehicles", onClick = { destination = "vehicles" }, icon = { Icon(Icons.Outlined.LocalShipping, null) }, label = { Text("Kendaraan") })
                 if (canRead) NavigationBarItem(selected = current == "queue", onClick = { destination = "queue" }, icon = { Icon(Icons.Outlined.Dashboard, null) }, label = { Text("Antrian") })
                 if (canRegister) NavigationBarItem(selected = current == "register", onClick = { destination = "register" }, icon = { Icon(Icons.Outlined.AddCircleOutline, null) }, label = { Text("Daftar") })
+                if(canTrash) NavigationBarItem(selected=current=="trash",onClick={destination="trash"},icon={Icon(Icons.Outlined.DeleteOutline,null)},label={Text("Sampah")})
                 NavigationBarItem(selected = current == "account", onClick = { destination = "account" }, icon = { Icon(Icons.Outlined.PersonOutline, null) }, label = { Text("Akun") })
             }
         },
@@ -57,9 +59,11 @@ fun OperationsScreen(themeMode: ThemeMode, onThemeChange: (ThemeMode) -> Unit, v
     ) { padding ->
         val content = Modifier.fillMaxSize().padding(padding).imePadding()
         if (user == null) LoginScreen(vm, state.busy, content)
+        else if (state.editing) IdentityEditScreen(vm,state,content)
         else if (state.selected != null) key(state.selected!!.id) { DetailScreen(vm, state, content) }
         else if (state.selectedVehicle != null) key(state.selectedVehicle!!.vehicle.qr_code) { VehicleScreen(vm, state, content) }
         else when (current) {
+            "trash" -> ManagementTrashScreen(vm,state,content)
             "vehicles" -> VehicleRegistryScreen(vm, state, content)
             "queue" -> QueueScreen(vm, state, content)
             "register" -> Column(content.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) { Registration(vm, state) }

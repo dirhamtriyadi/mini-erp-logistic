@@ -22,6 +22,10 @@ func handle(db *gorm.DB, fn func(API, *gin.Context)) gin.HandlerFunc {
 	}
 }
 func RegisterRoutes(group *gin.RouterGroup, db *gorm.DB) {
+	group.PATCH("/vehicles/:vehicle", identity.RequireAny("vehicles.update"), handle(db, API.updateVehicle))
+	group.DELETE("/vehicles/:vehicle", identity.RequireAny("vehicles.delete"), handle(db, API.deleteVehicle))
+	group.PATCH("/visits/:id", validID(), identity.RequireAny("visits.update"), handle(db, API.updateVisit))
+	group.DELETE("/visits/:id", validID(), identity.RequireAny("visits.delete"), handle(db, API.deleteVisit))
 	group.GET("/vehicles", identity.RequireAny("vehicles.read", "vehicles.manage", "gate_in.create", "visits.read.own"), handle(db, API.vehicleList))
 	group.POST("/vehicles", identity.RequireAny("vehicles.manage", "visits.create"), handle(db, API.createVehicle))
 	group.GET("/vehicles/:vehicle", identity.RequireAny("vehicles.read", "vehicles.manage", "gate_in.create", "visits.read.own"), handle(db, API.vehicleLookup))

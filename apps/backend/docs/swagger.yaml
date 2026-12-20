@@ -1,5 +1,13 @@
 basePath: /
 definitions:
+  gorm.DeletedAt:
+    properties:
+      time:
+        type: string
+      valid:
+        description: Valid is true if Time is not NULL
+        type: boolean
+    type: object
   internal_httpapi.HealthData:
     properties:
       status:
@@ -364,17 +372,6 @@ definitions:
       total:
         type: integer
     type: object
-  internal_modules_trash.BatchInput:
-    properties:
-      all:
-        type: boolean
-      ids:
-        items:
-          type: integer
-        maxItems: 100
-        type: array
-        uniqueItems: true
-    type: object
   internal_modules_trash.BatchResult:
     properties:
       affected:
@@ -387,6 +384,16 @@ definitions:
       id:
         type: integer
       name:
+        type: string
+    type: object
+  internal_modules_trash.SelectionDocumentation:
+    properties:
+      all:
+        type: boolean
+      ids:
+        items: {}
+        type: array
+      reason:
         type: string
     type: object
   internal_modules_visits.ActiveVisitSummary:
@@ -489,6 +496,31 @@ definitions:
         type: integer
       weigher_name:
         type: string
+    type: object
+  internal_modules_visits.EditInput:
+    properties:
+      driver_name:
+        maxLength: 100
+        minLength: 2
+        type: string
+      expedition_id:
+        type: integer
+      phone:
+        maxLength: 32
+        type: string
+      plate:
+        maxLength: 16
+        minLength: 3
+        type: string
+      reason:
+        maxLength: 500
+        minLength: 3
+        type: string
+    required:
+    - driver_name
+    - expedition_id
+    - plate
+    - reason
     type: object
   internal_modules_visits.EmptyWeighInput:
     properties:
@@ -594,6 +626,15 @@ definitions:
       user_id:
         type: integer
     type: object
+  internal_modules_visits.ReasonInput:
+    properties:
+      reason:
+        maxLength: 500
+        minLength: 3
+        type: string
+    required:
+    - reason
+    type: object
   internal_modules_visits.Register:
     properties:
       driver_name:
@@ -635,8 +676,12 @@ definitions:
     type: object
   internal_modules_visits.Vehicle:
     properties:
+      change_reason:
+        type: string
       created_at:
         type: string
+      deleted_at:
+        $ref: '#/definitions/gorm.DeletedAt'
       driver_name:
         type: string
       expedition:
@@ -687,8 +732,12 @@ definitions:
         $ref: '#/definitions/internal_modules_visits.Cancellation'
       cancellation_weighing_required:
         type: boolean
+      change_reason:
+        type: string
       created_at:
         type: string
+      deleted_at:
+        $ref: '#/definitions/gorm.DeletedAt'
       driver_name:
         type: string
       driver_session_id:
@@ -2181,8 +2230,9 @@ paths:
       - Roles
   /api/v1/admin/trash/{resource}:
     get:
-      description: Requires trash.read AND the resource management permission. Only
-        deleted master data is returned.
+      description: Requires trash.read AND the resource management permission. Vehicles/visits
+        require trash.read and a corresponding delete/restore/purge permission. Only
+        deleted records are returned.
       parameters:
       - description: Resource
         enum:
@@ -2190,6 +2240,8 @@ paths:
         - roles
         - items
         - expeditions
+        - vehicles
+        - visits
         in: path
         name: resource
         required: true
@@ -2254,8 +2306,11 @@ paths:
     post:
       consumes:
       - application/json
-      description: Requires trash.read AND trash.purge AND resource management. Explicit
-        ids only (max 100). Referenced data cannot be purged. Atomic operation.
+      description: Requires trash.read AND trash.purge AND resource management. For
+        vehicles/visits use string ids and required reason (3-500 characters), with
+        the corresponding resource.purge permission. Explicit ids only (max 100).
+        Operational children are purged but immutable audit/revisions/returns remain.
+        Referenced data cannot be purged. Atomic operation.
       parameters:
       - description: Resource
         enum:
@@ -2263,16 +2318,19 @@ paths:
         - roles
         - items
         - expeditions
+        - vehicles
+        - visits
         in: path
         name: resource
         required: true
         type: string
-      - description: Selection
+      - description: 'Selection: numeric IDs for master data; string IDs and required
+          reason for vehicles/visits'
         in: body
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_modules_trash.BatchInput'
+          $ref: '#/definitions/internal_modules_trash.SelectionDocumentation'
       produces:
       - application/json
       responses:
@@ -2307,8 +2365,9 @@ paths:
       consumes:
       - application/json
       description: Requires trash.read AND trash.restore AND resource management.
-        Use ids (max 100) OR all=true. Atomic operation. Restore all ignores list
-        search and pagination.
+        For vehicles/visits use string ids and required reason (3-500 characters),
+        with the corresponding resource.restore permission. Use ids (max 100) OR all=true.
+        Atomic operation. Restore all ignores list search and pagination.
       parameters:
       - description: Resource
         enum:
@@ -2316,16 +2375,19 @@ paths:
         - roles
         - items
         - expeditions
+        - vehicles
+        - visits
         in: path
         name: resource
         required: true
         type: string
-      - description: Selection
+      - description: 'Selection: numeric IDs for master data; string IDs and required
+          reason for vehicles/visits'
         in: body
         name: body
         required: true
         schema:
-          $ref: '#/definitions/internal_modules_trash.BatchInput'
+          $ref: '#/definitions/internal_modules_trash.SelectionDocumentation'
       produces:
       - application/json
       responses:
@@ -3786,6 +3848,62 @@ paths:
       tags:
       - Vehicles
   /api/v1/vehicles/{vehicle}:
+    delete:
+      consumes:
+      - application/json
+      description: Requires vehicles.delete; reason is mandatory and recorded in audit.
+      parameters:
+      - description: UUID
+        in: path
+        name: vehicle
+        required: true
+        type: string
+      - description: Data and reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.ReasonInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Soft delete a vehicle without an active visit
+      tags:
+      - Vehicles
     get:
       parameters:
       - description: Permanent vehicle QR UUID
@@ -3828,6 +3946,62 @@ paths:
       security:
       - BearerAuth: []
       summary: Resolve permanent QR to vehicle and active visit without changing data
+      tags:
+      - Vehicles
+    patch:
+      consumes:
+      - application/json
+      description: Requires vehicles.update; reason is mandatory and recorded in audit.
+      parameters:
+      - description: UUID
+        in: path
+        name: vehicle
+        required: true
+        type: string
+      - description: Data and reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.EditInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Edit vehicle identity without changing QR or historical visits
       tags:
       - Vehicles
   /api/v1/vehicles/{vehicle}/entry:
@@ -4106,6 +4280,62 @@ paths:
       tags:
       - Visits
   /api/v1/visits/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Requires visits.delete; reason is mandatory and recorded in audit.
+      parameters:
+      - description: UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Data and reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.ReasonInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Move an operational visit to trash
+      tags:
+      - Visits
     get:
       description: 'Required permission: visits.read or visits.read.own Own-read access
         is restricted to the driver session; verified legacy accounts can only read
@@ -4175,6 +4405,62 @@ paths:
       security:
       - BearerAuth: []
       summary: detail
+      tags:
+      - Visits
+    patch:
+      consumes:
+      - application/json
+      description: Requires visits.update; reason is mandatory and recorded in audit.
+      parameters:
+      - description: UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Data and reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.EditInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Correct visit identity snapshot without changing business status
       tags:
       - Visits
   /api/v1/visits/{id}/audit:

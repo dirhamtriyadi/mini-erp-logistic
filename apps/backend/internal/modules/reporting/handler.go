@@ -79,7 +79,7 @@ func (a API) report(c *gin.Context) {
 	// Use one snapshot so quantities, revision rows and gate events cannot disagree
 	// when staff continue working while the export is being generated.
 	err = a.DB.WithContext(c.Request.Context()).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Preload("Vehicle").Preload("Expedition", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Loads.Item", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Weighing").Preload("GateOut").Preload("GateEntry").Preload("Cancellation.Returns").Where("created_at >= ? AND created_at < ?", from, to.AddDate(0, 0, 1)).Order("created_at,id").Limit(10001).Find(&rows).Error; err != nil {
+		if err := tx.Preload("Vehicle", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Expedition", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Loads.Item", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Weighing").Preload("GateOut").Preload("GateEntry").Preload("Cancellation.Returns").Where("created_at >= ? AND created_at < ?", from, to.AddDate(0, 0, 1)).Order("created_at,id").Limit(10001).Find(&rows).Error; err != nil {
 			return err
 		}
 		if len(rows) > 10000 || len(rows) == 0 {

@@ -16,6 +16,10 @@ import org.json.JSONObject
 import retrofit2.HttpException
 
 data class OperationsState(
+ val editing: Boolean = false,
+ val trash: List<TrashEntry> = emptyList(),
+ val trashPage:Int=1,
+ val trashTotal:Int=0,
     val user: Principal? = null,
     val busy: Boolean = false,
     val error: String? = null,
@@ -199,6 +203,35 @@ class OperationsViewModel : ViewModel() {
         reload()
     }
 
+
+    fun editIdentity() {mutable.update{it.copy(editing=true)}}
+    fun saveIdentity(resource:String,id:String,body:Map<String,Any>)=run {
+        repository.api.editIdentity(resource,id,body)
+        if(resource=="vehicles") {val row=repository.api.vehicle(id).data;mutable.update{it.copy(selectedVehicle=row)}}
+        else {val row=repository.api.visit(id).data;mutable.update{it.copy(selected=row)}}
+        mutable.update{it.copy(editing=false,message="Perubahan berhasil disimpan")}
+        reload()
+    }
+    fun deleteIdentity(resource:String,id:String,reason:String)=run {
+        repository.api.softDelete(resource,id,mapOf("reason" to reason.trim()))
+        mutable.update{it.copy(selected=null,selectedVehicle=null,editing=false,message="Data dipindahkan ke Sampah")}
+        reload()
+        if(resource=="vehicles") {val rows=repository.api.vehicles().data;mutable.update{it.copy(vehicles=rows)}}
+    }
+    fun loadTrash(resource:String,q:String="",page:Int=1)=run {
+        mutable.update{it.copy(trash=emptyList(),trashTotal=0,trashPage=page)}
+        val result=repository.api.trash(resource,q,page)
+        mutable.update{it.copy(trash=result.data,trashPage=page,trashTotal=result.meta?.total?:0)}
+    }
+    fun manageTrash(resource:String,action:String,ids:List<String>,all:Boolean,reason:String,onDone:()->Unit)=run {
+        val body=mutableMapOf<String,Any>("reason" to reason.trim())
+        if(all)body["all"]=true else body["ids"]=ids
+        repository.api.manageTrash(resource,action,body)
+        val result=repository.api.trash(resource)
+        mutable.update{it.copy(trash=result.data,trashPage=1,trashTotal=result.meta?.total?:0,message="Sampah berhasil diperbarui")}
+        onDone()
+    }
+
     fun error(message: String) {
         mutable.update { it.copy(error = message) }
     }
@@ -212,6 +245,7 @@ class OperationsViewModel : ViewModel() {
     }
 
     fun back() {
+        if(mutable.value.editing){mutable.update{it.copy(editing=false)};return}
         mutable.update { it.copy(selected = null, selectedVehicle = null, error = null, message = null) }
     }
 

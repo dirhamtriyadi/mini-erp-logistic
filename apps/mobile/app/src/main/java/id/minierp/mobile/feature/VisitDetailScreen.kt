@@ -57,6 +57,7 @@ fun DetailScreen(vm: OperationsViewModel, state: OperationsState, modifier: Modi
         }
         FormSection("QR kendaraan tetap", "Gunakan QR yang sama pada kunjungan berikutnya.") { QRCode(JSONObject().put(if (visit.vehicle.qr_code != null) "vehicle_id" else "id", visit.vehicle.qr_code ?: visit.id).toString()) }
         visit.gate_entry?.let { FormSection("Kendaraan masuk") { InfoRow("Satpam", it.user_name); InfoRow("Waktu", it.created_at) } }
+        IdentityManagementMenu(vm,state,"visits",visit.id)
         CancellationSection(vm, state, visit)
         FormSection("Data muatan", "${visit.loads.orEmpty().size} jenis muatan") {
             if (visit.loads.isNullOrEmpty()) Text("Belum ada muatan yang dicatat.", color = MaterialTheme.colorScheme.onSurfaceVariant)

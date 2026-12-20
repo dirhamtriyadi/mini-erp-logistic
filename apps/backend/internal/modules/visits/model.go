@@ -7,6 +7,8 @@ import (
 )
 
 type Vehicle struct {
+	DeletedAt       gorm.DeletedAt      `json:"deleted_at"`
+	ChangeReason    string              `json:"change_reason"`
 	QRCode          string              `json:"qr_code" gorm:"type:uuid;default:gen_random_uuid()"`
 	DriverName      string              `json:"driver_name"`
 	Phone           string              `json:"phone"`
@@ -20,12 +22,14 @@ type Vehicle struct {
 }
 
 type Visit struct {
-	PlateAtEntry                 string        `json:"plate_at_entry"`
-	ExpeditionNameAtEntry        string        `json:"expedition_name_at_entry"`
-	Outcome                      string        `json:"outcome"`
-	GateEntry                    *GateEntry    `json:"gate_entry"`
-	Cancellation                 *Cancellation `json:"cancellation"`
-	CancellationWeighingRequired bool          `json:"cancellation_weighing_required" gorm:"-"`
+	DeletedAt                    gorm.DeletedAt `json:"deleted_at"`
+	ChangeReason                 string         `json:"change_reason"`
+	PlateAtEntry                 string         `json:"plate_at_entry"`
+	ExpeditionNameAtEntry        string         `json:"expedition_name_at_entry"`
+	Outcome                      string         `json:"outcome"`
+	GateEntry                    *GateEntry     `json:"gate_entry"`
+	Cancellation                 *Cancellation  `json:"cancellation"`
+	CancellationWeighingRequired bool           `json:"cancellation_weighing_required" gorm:"-"`
 
 	DriverSessionID *string            `json:"driver_session_id,omitempty" gorm:"type:uuid"`
 	ID              string             `json:"id" gorm:"type:uuid"`

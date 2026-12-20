@@ -121,4 +121,17 @@ assert any(row["action"] == "update" and row["before_data"]["qty"] == 100 and ro
 request("/admin/activity-logs", token=driver, expected=403)
 assert request("/admin/activity-logs?kind=request_completed&status=403", token=admin)["meta"]["total"] > 0
 assert request("/admin/activity-logs/" + str(history["data"][0]["id"]), token=admin)["request_id"]
+# Management operations use explicit permissions, reasons, and the trash lifecycle.
+request("/vehicles/" + vehicle["qr_code"], {"plate":vehicle["plate"],"driver_name":"Corrected driver","phone":"081234567899","expedition_id":expedition["id"],"reason":"Correct master identity"}, admin, method="PATCH")
+request(path, {"plate":vehicle["plate"],"driver_name":"Corrected visit","phone":"081234567898","expedition_id":expedition["id"],"reason":"Correct visit snapshot"}, admin, method="PATCH")
+request(path, {"reason":"Not authorized"}, staff["satpam"], method="DELETE", expected=403)
+request(path, {"reason":"Move test visit to trash"}, admin, method="DELETE")
+request(path, token=admin, expected=404)
+request("/admin/trash/visits/restore", {"ids":[visit["id"]],"reason":"Restore test visit"}, admin)
+request(path, token=admin)
+request(path, {"reason":"Purge test visit"}, admin, method="DELETE")
+request("/admin/trash/visits/purge", {"ids":[visit["id"]],"reason":"Purge fixture permanently"}, admin)
+request(path, token=admin, expected=404)
+request("/vehicles/"+vehicle["qr_code"], {"reason":"Archive vehicle fixture"}, admin, method="DELETE")
+request("/admin/trash/vehicles/restore", {"ids":[str(vehicle["id"])],"reason":"Restore vehicle fixture"}, admin)
 print("PASS: dynamic roles/direct permissions, live revocation, password change; login, driver contact session, roles, registration, load revision, weighing, gate out, audit, dashboard, XLSX through production web/API images")

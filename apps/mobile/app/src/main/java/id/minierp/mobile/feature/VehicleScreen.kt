@@ -59,6 +59,7 @@ fun VehicleScreen(vm: OperationsViewModel, state: OperationsState, modifier: Mod
     Column(modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Text(formatPlate(vehicle.plate), style = MaterialTheme.typography.headlineLarge)
         Text("${vehicle.driver_name} · ${vehicle.expedition?.name ?: "—"}")
+        IdentityManagementMenu(vm,state,"vehicles",vehicle.qr_code)
         FormSection("QR kendaraan tetap", "Simpan QR untuk kunjungan berikutnya. QR bukan izin keluar.") { QRCode(JSONObject().put("vehicle_id", vehicle.qr_code).toString()) }
         OutlinedButton(onClick = { vm.selectVehicle(vehicle.qr_code) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Perbarui status") }
         val active = lookup.active_visit

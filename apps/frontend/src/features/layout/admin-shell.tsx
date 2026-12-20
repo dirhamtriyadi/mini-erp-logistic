@@ -134,9 +134,17 @@ function AppSidebar({
   ];
   const administration: NavigationItem[] = [
     ...(can(user, "trash.read") &&
-    ["access.manage", "items.manage", "expeditions.manage"].some((key) =>
-      can(user, key),
-    )
+    [
+      "access.manage",
+      "items.manage",
+      "expeditions.manage",
+      "vehicles.delete",
+      "vehicles.restore",
+      "vehicles.purge",
+      "visits.delete",
+      "visits.restore",
+      "visits.purge",
+    ].some((key) => can(user, key))
       ? [{ id: "trash", label: "Sampah", icon: Trash2 }]
       : []),
     ...(can(user, "whatsapp.manage")

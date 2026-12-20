@@ -13,7 +13,8 @@ import QRLookup from "@/features/operations/qr-lookup";
 import { clearCatalogCache } from "@/features/operations/catalog";
 import { useVisiblePolling } from "@/hooks/use-visible-polling";
 import { Eye, Play } from "lucide-react";
-import { RowActions } from "@/components/shared/row-actions";
+import ManagementMenu from "@/features/operations/management-menu";
+import IdentityEdit from "@/features/operations/identity-edit";
 import { DetailDialog } from "@/components/shared/detail-dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -269,7 +270,17 @@ export default function DashboardScreen() {
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-        {tab === "vehicles" ? (
+        {["vehicles", "operations"].includes(tab) &&
+        pathname.split("/")[4] === "edit" ? (
+          user && (
+            <IdentityEdit
+              key={pathname}
+              user={user}
+              resource={tab === "vehicles" ? "vehicles" : "visits"}
+              id={pathname.split("/")[3]}
+            />
+          )
+        ) : tab === "vehicles" ? (
           user && (
             <VehiclesPage
               key={`${user.driver_session_id || user.user_id}:${pathname}`}
@@ -535,7 +546,11 @@ export default function DashboardScreen() {
                               </Badge>
                             </TableCell>
                             <TableCell>
-                              <RowActions
+                              <ManagementMenu
+                                user={user}
+                                resource="visits"
+                                id={v.id}
+                                onDeleted={() => void refresh()}
                                 label={v.queue_number}
                                 actions={[
                                   {

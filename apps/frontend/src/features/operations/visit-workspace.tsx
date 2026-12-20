@@ -2,6 +2,8 @@
 import { formatPlate } from "@/lib/plate";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import ManagementMenu from "./management-menu";
 import { useVisiblePolling } from "@/hooks/use-visible-polling";
 import { QRCodeSVG } from "qrcode.react";
 import { api, statuses, canExit, vehicleQR, type Visit } from "@/lib/api";
@@ -39,6 +41,7 @@ export default function VisitWorkspace({
   id: string;
   user: Principal;
 }) {
+  const router = useRouter();
   const [visit, setVisit] = useState<Visit | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [catalogError, setCatalogError] = useState("");
@@ -158,6 +161,15 @@ export default function VisitWorkspace({
         </Button>
       </div>
       <FormError message={error} />
+      {visit && (
+        <ManagementMenu
+          user={user}
+          resource="visits"
+          id={id}
+          label={visit.queue_number}
+          onDeleted={() => router.push("/admin/operations")}
+        />
+      )}
       {notice && (
         <p role="status" className="rounded border p-3">
           {notice}

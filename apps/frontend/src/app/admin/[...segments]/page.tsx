@@ -32,7 +32,7 @@ export default async function AdminPage({
     action === "edit";
   const operation =
     ["operations", "vehicles"].includes(section) &&
-    segments.length === 2 &&
+    (segments.length === 2 || (segments.length === 3 && action === "edit")) &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
   if (!list && !create && !edit && !operation) notFound();
   return <DashboardScreen />;

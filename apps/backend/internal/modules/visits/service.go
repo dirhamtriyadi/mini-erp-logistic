@@ -69,7 +69,7 @@ func (v Visits) Register(in Register, phone string, driverSession ...string) (Vi
 
 func (v Visits) Get(id string) (Visit, error) {
 	var visit Visit
-	err := v.DB.Preload("Vehicle").Preload("Expedition", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Loads.Item", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Weighing").Preload("GateOut").Preload("GateEntry").Preload("Cancellation.Returns").First(&visit, "id = ?", id).Error
+	err := v.DB.Preload("Vehicle", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Expedition", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Loads.Item", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Weighing").Preload("GateOut").Preload("GateEntry").Preload("Cancellation.Returns").First(&visit, "id = ?", id).Error
 	return visit, err
 }
 

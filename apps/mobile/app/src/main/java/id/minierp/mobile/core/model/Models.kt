@@ -86,3 +86,5 @@ fun Visit.canExit(): Boolean {
     if (status == "cancelled_waiting_exit") return c?.cancelled_at != null && c.empty_confirmed_at != null
     return status in listOf("weighed", "waiting_exit") && weighing != null && !loads.isNullOrEmpty()
 }
+
+data class TrashEntry(val id: String, val name: String, val deleted_at: String)

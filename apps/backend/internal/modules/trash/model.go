@@ -14,3 +14,10 @@ type BatchInput struct {
 type BatchResult struct {
 	Affected int64 `json:"affected"`
 }
+
+// SelectionDocumentation documents both numeric master IDs and string vehicle/visit IDs.
+type SelectionDocumentation struct {
+	IDs    []any  `json:"ids"`
+	All    bool   `json:"all"`
+	Reason string `json:"reason"`
+}
