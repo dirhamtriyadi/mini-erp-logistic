@@ -56,6 +56,8 @@ for role in ("gudang", "timbang", "satpam"):
     staff[role] = request("/auth/login", {"username": username,
                          "password": "SmokeOnlyPassword123!"})["token"]
 phone = "+628" + str(int(suffix, 16)).zfill(10)
+assert request("/auth/otp/request", {}, expected=410)["error"]["code"] == "GONE"
+assert request("/auth/otp/verify", {}, expected=410)["error"]["code"] == "GONE"
 driver = request("/auth/driver/contact", {"phone": phone})["token"]
 visit = request("/visits", {"plate": "B" + suffix, "driver_name": "Ahmad",
                           "expedition_id": expedition["id"]}, driver, expected=201)

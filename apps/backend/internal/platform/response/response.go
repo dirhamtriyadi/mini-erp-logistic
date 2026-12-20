@@ -44,6 +44,8 @@ func Code(status int) string {
 		return "METHOD_NOT_ALLOWED"
 	case 409:
 		return "CONFLICT"
+	case 410:
+		return "GONE"
 	case 413:
 		return "PAYLOAD_TOO_LARGE"
 	case 415:
