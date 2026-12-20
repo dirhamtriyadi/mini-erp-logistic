@@ -30,14 +30,8 @@ Form master barang terbaru mewajibkan berat. Untuk kompatibilitas klien lama, AP
 - Excel: kolom netto seharusnya, selisih bertanda, status perbandingan, jumlah muatan tanpa acuan pada sheet Kunjungan; berat per satuan tersimpan pada sheet Muatan. Kolom lama tetap berada pada posisi semula.
 - `GET /api/v1/visits/{id}` menyertakan `weight_comparison` dengan `expected_net_weight`, `actual_net_weight`, `difference`, `status`, dan `missing_reference_count`. Nilai yang belum bisa dihitung adalah `null`. Daftar kunjungan tetap ringan; buka detail untuk mendapatkan perbandingan lengkap.
 
-## Rilis komponen
+## Rilis
 
-Perubahan ini backward-compatible dan menambahkan fitur, sehingga menggunakan kenaikan MINOR pada komponen yang dirilis:
+Fitur ini termasuk rilis project **0.3.0**, bersama perubahan sejak rilis terakhir v0.2.3. Versi frontend, API (metadata Swagger), dan Android mengikuti versi project. Android menggunakan versionCode 8. Angka 0.4.0 Android dan 1.1.0 Swagger sebelumnya hanya ada di kode/build, bukan tag atau GitHub Release, dan telah dikoreksi. Lihat [kebijakan versi](versioning.md) dan [catatan rilis 0.3.0](releases/0.3.0.md).
 
-| Komponen      | Versi sebelumnya     | Versi rilis          |
-| ------------- | -------------------- | -------------------- |
-| API (Swagger) | 1.0                  | 1.1.0                |
-| Frontend      | 0.1.0                | 0.2.0                |
-| Android       | 0.3.0, versionCode 6 | 0.4.0, versionCode 7 |
-
-Komponen memiliki versi masing-masing. Deploy mencakup migration/backend/frontend; tidak memerlukan variabel environment baru atau seeder ulang. APK release masih harus ditandatangani dengan keystore yang sama sebelum diinstal. Tidak ada emulator yang dijalankan untuk verifikasi.
+Deploy mencakup migration/backend/frontend; tidak memerlukan variabel environment baru atau seeder ulang. APK release masih harus ditandatangani dengan keystore yang sama sebelum diinstal. Tidak ada emulator yang dijalankan untuk verifikasi.

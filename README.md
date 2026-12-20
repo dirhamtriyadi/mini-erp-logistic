@@ -2,6 +2,8 @@
 
 Implementasi awal untuk developer solo: Go/Gin REST API, PostgreSQL + GORM, Next.js + shadcn/ui + Zod + React Hook Form, dan satu aplikasi Android Kotlin/Jetpack Compose berdasarkan permission. GitHub Actions dipilih untuk CI/CD.
 
+Versi project mengikuti `VERSION`. Aturan rilis dan audit tag lama tersedia di [panduan versioning](docs/versioning.md).
+
 ## Struktur
 
 ```text

@@ -26,6 +26,6 @@ Use Semantic Versioning (`MAJOR.MINOR.PATCH`) for releases:
 - PATCH: backward-compatible fixes.
 - Classify compatibility from the actual changes, not only the commit type. Document breaking changes and upgrade steps.
 - A version describes a release, not every commit. Documentation, tests, refactoring without behavior changes, or CI changes do not automatically require a new application version.
-- Before a release, inspect existing versions and tags, identify the component/release scope, and update its version and release notes consistently. Do not silently synchronize independently versioned components or invent release tags for undeclared releases.
+- Starting with the corrected v0.3.0 release, use one project version from root VERSION for frontend, backend Swagger metadata, and Android versionName. This intentionally replaces the earlier independent component numbering. Keep package manifests, lockfile, generated Swagger, and release notes consistent; run python3 scripts/check-version.py. Inspect remote tags and GitHub Releases before choosing the next release number. Unreleased builds are not prior releases. See docs/versioning.md.
 - Android `versionName` follows SemVer. Its `versionCode` is a separate monotonically increasing integer for distributed APK updates, not a semantic version.
 - If a release tag is created, use `vMAJOR.MINOR.PATCH` for a project release, or an explicitly documented component tag convention. Never move a published release tag to another commit.
