@@ -114,3 +114,14 @@ Caddy production meneruskan `/api/*`, `/healthz`, dan `/swagger/*` ke alias back
 Header `X-Real-IP` dan `Forwarded` dari klien tidak dipakai. Setup ini untuk edge Caddy langsung. Jika ada Cloudflare/CDN/load balancer di depannya, alamat yang terlihat adalah peer proxy tersebut sampai trust boundary tambahan dikonfigurasi secara eksplisit. IP dari browser tidak dipercaya begitu saja. Data audit historis tetap utuh.
 
 Alamat backend pada network audit juga ditetapkan (`AUDIT_API_IP`, default `172.30.250.3`) agar Docker tidak mengalokasikan IP gateway kepada backend. Jika subnet diubah, sesuaikan kedua IP di dalam subnet tersebut.
+
+## Memakai image terbaru untuk bootstrap
+
+Setelah job images berhasil, tag latest menunjuk image main terbaru yang lulus test dan smoke test. Untuk setup awal tanpa menyalin SHA, gunakan:
+
+```dotenv
+API_IMAGE=ghcr.io/dirhamtriyadi/mini-erp-logistic-api:latest
+WEB_IMAGE=ghcr.io/dirhamtriyadi/mini-erp-logistic-web:latest
+```
+
+Kemudian jalankan urutan bootstrap di atas (pull, database, migrate, seed, api/web/caddy). Tag latest tidak otomatis memperbarui container yang sedang berjalan; pull/recreate atau workflow deploy tetap diperlukan. Auto-deploy tetap menggunakan tag SHA dan menulis tag SHA ke .env setelah berhasil agar versi yang sedang dipakai dan rollback tetap jelas. Tag latest baru tersedia setelah workflow yang menerbitkannya sukses.

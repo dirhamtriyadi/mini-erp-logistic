@@ -128,6 +128,13 @@ jobs:
         run: |
           docker push "$API_IMAGE"
           docker push "$WEB_IMAGE"
+          # Update latest only after tests and both immutable images are published.
+          api_latest="${API_IMAGE%:*}:latest"
+          web_latest="${WEB_IMAGE%:*}:latest"
+          docker tag "$API_IMAGE" "$api_latest"
+          docker tag "$WEB_IMAGE" "$web_latest"
+          docker push "$api_latest"
+          docker push "$web_latest"
       - name: Clean up smoke stack
         if: always()
         run: docker compose -p mini-erp-smoke -f infra/compose.smoke.yaml down
