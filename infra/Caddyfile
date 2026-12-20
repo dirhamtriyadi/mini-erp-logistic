@@ -1,0 +1,20 @@
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Strict-Transport-Security "max-age=31536000"
+	}
+	@backend path /api/* /healthz /swagger/*
+	handle @backend {
+		reverse_proxy api-proxy:8080 {
+			header_up X-Forwarded-For {http.request.remote.host}
+			header_up -X-Real-IP
+			header_up -Forwarded
+		}
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

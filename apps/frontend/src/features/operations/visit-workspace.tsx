@@ -1,0 +1,449 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { QRCodeSVG } from "qrcode.react";
+import { api, statuses, type Visit } from "@/lib/api";
+import { can, type Principal } from "@/lib/access";
+import { itemsFor, type Item } from "./catalog";
+import OperationForm from "./operation-form";
+import VisitHistory from "@/features/dashboard/visit-history";
+import { FormError } from "@/features/access/form-parts";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
+const steps = [
+  "registered",
+  "queued",
+  "loading",
+  "loaded",
+  "weighed",
+  "waiting_exit",
+  "exited",
+];
+export default function VisitWorkspace({
+  id,
+  user,
+}: {
+  id: string;
+  user: Principal;
+}) {
+  const [visit, setVisit] = useState<Visit | null>(null);
+  const [items, setItems] = useState<Item[]>([]);
+  const [catalogError, setCatalogError] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [fresh, setFresh] = useState(false);
+  const [confirmation, setConfirmation] = useState<"complete" | "exit" | null>(
+    null,
+  );
+  const [history, setHistory] = useState(0);
+  const lock = useRef(false);
+  const sequence = useRef(0);
+  const svgBox = useRef<HTMLDivElement>(null);
+  const readable = can(user, "visits.read") || can(user, "visits.read.own");
+  const refresh = useCallback(async () => {
+    if (lock.current) return;
+    lock.current = true;
+    const generation = ++sequence.current;
+    setBusy(true);
+    try {
+      const row = await api<Visit>(`/visits/${id}`);
+      if (generation === sequence.current) {
+        setVisit(row);
+        setFresh(true);
+        setError("");
+      }
+    } catch (e) {
+      if (generation === sequence.current) {
+        setError((e as Error).message);
+        setFresh(false);
+      }
+    } finally {
+      lock.current = false;
+      if (generation === sequence.current) setBusy(false);
+    }
+  }, [id]);
+  useEffect(() => {
+    if (!readable) return;
+    const timer = setTimeout(() => void refresh(), 0);
+    return () => clearTimeout(timer);
+  }, [refresh, readable]);
+  useEffect(() => {
+    if (!readable) return;
+    const timer = setInterval(() => {
+      if (
+        document.visibilityState === "visible" &&
+        !document.activeElement?.closest("form") &&
+        !confirmation
+      )
+        void refresh();
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [readable, confirmation, refresh]);
+  const canAddLoads = can(user, "loads.add");
+  // Catalog reads happen only for warehouse entry, never for every item selection.
+  useEffect(() => {
+    if (!canAddLoads) return;
+    let live = true;
+    itemsFor(user.user_id)
+      .then((data) => {
+        if (live) setItems(data);
+      })
+      .catch((e) => {
+        if (live) setCatalogError(e.message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [user.user_id, canAddLoads]);
+  async function act(
+    action: string,
+    body: Record<string, unknown> = {},
+    method = "POST",
+  ) {
+    if (lock.current || !fresh) return false;
+    lock.current = true;
+    setBusy(true);
+    setFresh(false);
+    setError("");
+    setNotice("");
+    let saved = false;
+    try {
+      await api(`/visits/${id}/${action}`, body, method);
+      saved = true;
+      setNotice("Perubahan berhasil disimpan.");
+      setHistory((v) => v + 1);
+    } catch (e) {
+      setError(
+        `${(e as Error).message}. Periksa status terbaru sebelum mengulangi.`,
+      );
+    }
+    try {
+      setVisit(await api<Visit>(`/visits/${id}`));
+      setFresh(true);
+    } catch {
+      setError(
+        saved
+          ? "Perubahan tersimpan, tetapi detail belum dapat dimuat. Klik Perbarui status."
+          : "Status belum dapat dipastikan. Klik Perbarui status sebelum mengulangi aksi.",
+      );
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+    return saved;
+  }
+  if (!readable) return <p>Anda tidak memiliki akses membaca kunjungan.</p>;
+  const allowed =
+    visit &&
+    (can(user, "visits.read") || (!!user.phone && user.phone === visit.phone));
+  const ready =
+    !!visit &&
+    ["waiting_exit", "weighed"].includes(visit.status) &&
+    !!visit.weighing &&
+    !!visit.loads?.length;
+  const disabled = busy || !fresh;
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline">
+          <Link href="/admin/operations">Kembali ke antrian</Link>
+        </Button>
+        <Button
+          variant="outline"
+          disabled={busy}
+          onClick={() => void refresh()}
+        >
+          Perbarui status
+        </Button>
+      </div>
+      <FormError message={error} />
+      {notice && (
+        <p role="status" className="rounded border p-3">
+          {notice}
+        </p>
+      )}
+      {!visit && (
+        <p role="status">
+          {busy ? "Memuat kendaraan…" : "Data kendaraan belum tersedia."}
+        </p>
+      )}
+      {allowed && (
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                {visit.queue_number} · {visit.vehicle.plate}
+              </CardTitle>
+              <p>
+                {visit.driver_name} · {visit.expedition.name}
+              </p>
+              <Badge variant="secondary">{statuses[visit.status]}</Badge>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {steps.map((step, index) => (
+                  <li
+                    key={step}
+                    className={`rounded border p-3 text-sm ${index <= steps.indexOf(visit.status) ? "border-primary bg-primary/5" : "text-muted-foreground"}`}
+                  >
+                    {index + 1}.{" "}
+                    {step === "loaded" ? "Selesai muat" : statuses[step]}{" "}
+                    {index <= steps.indexOf(visit.status) ? "✓" : ""}
+                  </li>
+                ))}
+              </ol>
+              <div className="flex flex-wrap items-center gap-5">
+                <div ref={svgBox} className="rounded bg-white p-3">
+                  <QRCodeSVG
+                    value={JSON.stringify({ id: visit.id })}
+                    size={220}
+                    marginSize={4}
+                    title={`QR ${visit.queue_number}`}
+                  />
+                </div>
+                <div className="space-y-3">
+                  <p className="max-w-sm text-sm text-muted-foreground">
+                    QR ini digunakan pada proses gudang, timbang, dan gate out.
+                    Pemindai tetap harus login dan memiliki akses.
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      const svg = svgBox.current?.querySelector("svg");
+                      if (!svg) return;
+                      const url = URL.createObjectURL(
+                        new Blob([new XMLSerializer().serializeToString(svg)], {
+                          type: "image/svg+xml",
+                        }),
+                      );
+                      const link = document.createElement("a");
+                      link.href = url;
+                      link.download = `QR-${visit.queue_number}.svg`;
+                      link.click();
+                      setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    }}
+                  >
+                    Unduh QR
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Data muatan</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr>
+                      <th className="p-2">No.</th>
+                      <th className="p-2">Barang</th>
+                      <th className="p-2">Qty</th>
+                      <th className="p-2">Satuan</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visit.loads?.map((load, index) => (
+                      <tr key={load.id} className="border-t">
+                        <td className="p-2">{index + 1}</td>
+                        <td className="p-2">{load.item.name}</td>
+                        <td className="p-2">{load.qty}</td>
+                        <td className="p-2">{load.unit}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {!visit.loads?.length && (
+                <p className="py-4 text-muted-foreground">Belum ada muatan.</p>
+              )}
+            </CardContent>
+          </Card>
+          {visit.status === "queued" && can(user, "loads.start") && (
+            <Button disabled={disabled} onClick={() => void act("start")}>
+              Mulai muat
+            </Button>
+          )}
+          {visit.status === "loading" && (
+            <div className="grid gap-5 lg:grid-cols-2">
+              {can(user, "loads.add") && (
+                <div className="space-y-3">
+                  <FormError message={catalogError} />
+                  <Button
+                    variant="outline"
+                    disabled={busy}
+                    onClick={async () => {
+                      try {
+                        setItems(await itemsFor(user.user_id, true));
+                        setCatalogError("");
+                      } catch (e) {
+                        setCatalogError((e as Error).message);
+                      }
+                    }}
+                  >
+                    Perbarui master barang
+                  </Button>
+                  <OperationForm
+                    kind="load"
+                    visit={visit}
+                    items={items.filter(
+                      (i) => !visit.loads?.some((l) => l.item.id === i.id),
+                    )}
+                    disabled={disabled}
+                    submit={act}
+                  />
+                </div>
+              )}
+              {can(user, "loads.revise") && !!visit.loads?.length && (
+                <OperationForm
+                  kind="revise"
+                  visit={visit}
+                  items={items}
+                  disabled={disabled}
+                  submit={act}
+                />
+              )}
+              {can(user, "loads.complete") && (
+                <Button
+                  disabled={disabled || !visit.loads?.length}
+                  onClick={() => setConfirmation("complete")}
+                >
+                  Selesai muat
+                </Button>
+              )}
+            </div>
+          )}
+          {visit.status === "loaded" && can(user, "weighings.create") && (
+            <OperationForm
+              kind="weigh"
+              visit={visit}
+              items={items}
+              disabled={disabled}
+              submit={act}
+            />
+          )}
+          {visit.weighing && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Hasil timbang</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <dl className="grid gap-4 sm:grid-cols-3">
+                  <div>
+                    <dt>Kosong</dt>
+                    <dd>{visit.weighing.empty_weight} kg</dd>
+                  </div>
+                  <div>
+                    <dt>Isi</dt>
+                    <dd>{visit.weighing.loaded_weight} kg</dd>
+                  </div>
+                  <div>
+                    <dt>Netto</dt>
+                    <dd>{visit.weighing.net_weight} kg</dd>
+                  </div>
+                </dl>
+              </CardContent>
+            </Card>
+          )}
+          {can(user, "gate_out.create") && (
+            <section
+              className={`space-y-4 rounded-xl border p-6 ${ready && fresh ? "border-emerald-600 bg-emerald-50 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100" : "bg-muted"}`}
+            >
+              <h2 className="text-xl font-semibold">
+                {visit.gate_out
+                  ? "SUDAH KELUAR"
+                  : ready && fresh
+                    ? "IZIN KELUAR"
+                    : "BELUM BOLEH KELUAR"}
+              </h2>
+              <ul className="space-y-1">
+                <li>Registrasi: tercatat</li>
+                <li>
+                  Muatan:{" "}
+                  {visit.loads?.length && steps.indexOf(visit.status) >= 3
+                    ? "selesai"
+                    : "belum selesai"}
+                </li>
+                <li>Timbang: {visit.weighing ? "selesai" : "belum selesai"}</li>
+              </ul>
+              {!visit.gate_out && (
+                <Button
+                  disabled={disabled || !ready}
+                  onClick={() => setConfirmation("exit")}
+                >
+                  Kendaraan keluar
+                </Button>
+              )}
+            </section>
+          )}
+          {visit.gate_out && (
+            <p className="rounded border p-4">
+              Keluar{" "}
+              {new Date(visit.gate_out.created_at).toLocaleString("id-ID", {
+                timeZone: "Asia/Jakarta",
+              })}{" "}
+              WIB · Satpam: {visit.gate_out.user_name}
+            </p>
+          )}
+          {can(user, "audit.read") && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Riwayat kunjungan</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <VisitHistory key={history} id={id} />
+              </CardContent>
+            </Card>
+          )}
+          <AlertDialog
+            open={!!confirmation}
+            onOpenChange={(open) => {
+              if (!open && !busy) setConfirmation(null);
+            }}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {confirmation === "exit"
+                    ? "Catat kendaraan keluar?"
+                    : "Selesaikan proses muat?"}
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {visit.vehicle.plate} · {visit.driver_name}.{" "}
+                  {confirmation === "exit"
+                    ? "Waktu dan nama petugas akan dicatat. Kendaraan tidak dapat dikeluarkan dua kali."
+                    : "Pastikan qty sudah benar. Muatan tidak dapat direvisi setelah selesai."}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={busy}>Batal</AlertDialogCancel>
+                <Button
+                  disabled={disabled}
+                  onClick={async () => {
+                    if (confirmation && (await act(confirmation)))
+                      setConfirmation(null);
+                  }}
+                >
+                  Ya, konfirmasi
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,10 @@
+**/node_modules
+**/.next
+**/.gradle
+**/build
+.git
+.env
+.env.*
+backups
+artifacts
+apps/mobile

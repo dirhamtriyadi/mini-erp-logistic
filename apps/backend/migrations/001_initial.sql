@@ -1,0 +1,16 @@
+CREATE TABLE users (id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','gudang','timbang','satpam')), active BOOLEAN NOT NULL DEFAULT true);
+CREATE TABLE expeditions (id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL, address TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '');
+CREATE TABLE items (id BIGSERIAL PRIMARY KEY, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, unit TEXT NOT NULL, active BOOLEAN NOT NULL DEFAULT true);
+CREATE TABLE vehicles (id BIGSERIAL PRIMARY KEY, plate TEXT NOT NULL UNIQUE);
+CREATE SEQUENCE queue_sequence;
+CREATE TABLE visits (id UUID PRIMARY KEY, queue_number TEXT NOT NULL UNIQUE DEFAULT ('A' || lpad(nextval('queue_sequence')::text, 8, '0')), vehicle_id BIGINT NOT NULL REFERENCES vehicles, driver_name TEXT NOT NULL, phone TEXT NOT NULL, expedition_id BIGINT NOT NULL REFERENCES expeditions, status TEXT NOT NULL CHECK(status IN ('queued','loading','loaded','weighed','exited')), created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE UNIQUE INDEX one_active_visit_per_vehicle ON visits(vehicle_id) WHERE status <> 'exited';
+CREATE INDEX visits_status_created ON visits(status, created_at DESC);
+CREATE INDEX visits_phone ON visits(phone);
+CREATE TABLE loads (id BIGSERIAL PRIMARY KEY, visit_id UUID NOT NULL REFERENCES visits, item_id BIGINT NOT NULL REFERENCES items, qty NUMERIC(14,3) NOT NULL CHECK(qty > 0), unit TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE(visit_id, item_id));
+CREATE TABLE load_revisions (id BIGSERIAL PRIMARY KEY, load_id BIGINT NOT NULL REFERENCES loads, old_qty NUMERIC(14,3) NOT NULL, new_qty NUMERIC(14,3) NOT NULL CHECK(new_qty > 0), user_id BIGINT NOT NULL REFERENCES users, reason TEXT NOT NULL CHECK(length(trim(reason)) > 0), created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE weighings (id BIGSERIAL PRIMARY KEY, visit_id UUID NOT NULL UNIQUE REFERENCES visits, empty_weight NUMERIC(14,3) NOT NULL CHECK(empty_weight > 0), loaded_weight NUMERIC(14,3) NOT NULL CHECK(loaded_weight > empty_weight), net_weight NUMERIC(14,3) NOT NULL CHECK(net_weight = loaded_weight - empty_weight), user_id BIGINT NOT NULL REFERENCES users, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE gate_outs (id BIGSERIAL PRIMARY KEY, visit_id UUID NOT NULL UNIQUE REFERENCES visits, user_id BIGINT NOT NULL REFERENCES users, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE audits (id BIGSERIAL PRIMARY KEY, visit_id UUID NOT NULL REFERENCES visits, actor TEXT NOT NULL, action TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX audits_visit ON audits(visit_id);
+CREATE TABLE otp_challenges (phone TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at TIMESTAMPTZ NOT NULL, sent_at TIMESTAMPTZ NOT NULL, attempts INTEGER NOT NULL DEFAULT 0);

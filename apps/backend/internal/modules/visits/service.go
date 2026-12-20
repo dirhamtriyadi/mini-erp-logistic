@@ -1,0 +1,194 @@
+package visits
+
+import (
+	"fmt"
+	"math"
+	"mini-erp/backend/internal/modules/catalog"
+	"mini-erp/backend/internal/modules/identity"
+	"mini-erp/backend/internal/platform/apperror"
+	"regexp"
+	"strings"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+var platePattern = regexp.MustCompile(`^[A-Z0-9]{3,12}$`)
+
+type Visits struct{ DB *gorm.DB }
+
+type Register struct {
+	Plate        string `json:"plate" validate:"required,min=3,max=16"`
+	DriverName   string `json:"driver_name" validate:"required,min=2,max=100"`
+	ExpeditionID uint   `json:"expedition_id" validate:"required"`
+}
+
+func (v Visits) Register(in Register, phone string) (Visit, error) {
+	result := Visit{}
+	plate := strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(in.Plate), " ", ""))
+	if !platePattern.MatchString(plate) || strings.TrimSpace(in.DriverName) == "" {
+		return result, apperror.ErrInvalid
+	}
+	err := v.DB.Transaction(func(tx *gorm.DB) error {
+		var expedition catalog.Expedition
+		if err := tx.Clauses(clause.Locking{Strength: "SHARE"}).First(&expedition, in.ExpeditionID).Error; err != nil {
+			return err
+		}
+		vehicle := Vehicle{Plate: plate}
+		if err := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "plate"}}, DoNothing: true}).Create(&vehicle).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("plate = ?", plate).First(&vehicle).Error; err != nil {
+			return err
+		}
+		result = Visit{ID: uuid.NewString(), VehicleID: vehicle.ID, DriverName: strings.TrimSpace(in.DriverName), Phone: phone, ExpeditionID: in.ExpeditionID, Status: Registered}
+		if err := tx.Omit("QueueNumber", "Vehicle", "Expedition", "Loads", "Weighing", "GateOut").Create(&result).Error; err != nil {
+			return err
+		}
+		if err := tx.Create(&Audit{VisitID: result.ID, Actor: "driver:" + phone, Action: Registered}).Error; err != nil {
+			return err
+		}
+		if err := tx.Model(&result).Update("status", Queued).Error; err != nil {
+			return err
+		}
+		return tx.Create(&Audit{VisitID: result.ID, Actor: "driver:" + phone, Action: Queued}).Error
+	})
+	if err != nil {
+		return result, err
+	}
+	return v.Get(result.ID)
+}
+
+func (v Visits) Get(id string) (Visit, error) {
+	var visit Visit
+	err := v.DB.Preload("Vehicle").Preload("Expedition", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Loads.Item", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Weighing").Preload("GateOut").First(&visit, "id = ?", id).Error
+	return visit, err
+}
+
+func (v Visits) mutate(id string, user uint, action string, fn func(*gorm.DB, *Visit) error) error {
+	return v.DB.Transaction(func(tx *gorm.DB) error {
+		var visit Visit
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&visit, "id = ?", id).Error; err != nil {
+			return err
+		}
+		if err := fn(tx, &visit); err != nil {
+			return err
+		}
+		return tx.Create(&Audit{VisitID: id, Actor: fmt.Sprintf("user:%d", user), Action: action}).Error
+	})
+}
+
+func (v Visits) Transition(id string, user uint, to string) error {
+	return v.mutate(id, user, to, func(tx *gorm.DB, visit *Visit) error {
+		if !CanTransition(visit.Status, to) || (to != Loading && to != Loaded) {
+			return apperror.ErrConflict
+		}
+		if to == Loaded {
+			var n int64
+			if err := tx.Model(&Load{}).Where("visit_id = ?", id).Count(&n).Error; err != nil {
+				return err
+			}
+			if n == 0 {
+				return apperror.ErrInvalid
+			}
+		}
+		return tx.Model(visit).Update("status", to).Error
+	})
+}
+
+func validNumber(n float64) bool {
+	return n > 0 && n < 1e11 && !math.IsNaN(n) && !math.IsInf(n, 0) && math.Abs(n*1000-math.Round(n*1000)) < 0.01
+}
+
+func (v Visits) AddLoad(id string, user, itemID uint, qty float64) error {
+	if !validNumber(qty) {
+		return apperror.ErrInvalid
+	}
+	return v.mutate(id, user, "load_added", func(tx *gorm.DB, visit *Visit) error {
+		if visit.Status != Loading {
+			return apperror.ErrConflict
+		}
+		var item catalog.Item
+		if err := tx.Clauses(clause.Locking{Strength: "SHARE"}).First(&item, "id = ? AND active = true", itemID).Error; err != nil {
+			return err
+		}
+		return tx.Create(&Load{VisitID: id, ItemID: item.ID, Qty: qty, Unit: item.Unit}).Error
+	})
+}
+
+func (v Visits) Revise(id string, user, loadID uint, qty float64, reason string) error {
+	if !validNumber(qty) || strings.TrimSpace(reason) == "" {
+		return apperror.ErrInvalid
+	}
+	return v.mutate(id, user, "load_revised", func(tx *gorm.DB, visit *Visit) error {
+		if visit.Status != Loading {
+			return apperror.ErrConflict
+		}
+		var load Load
+		if err := tx.First(&load, "id = ? AND visit_id = ?", loadID, id).Error; err != nil {
+			return err
+		}
+		if err := tx.Create(&LoadRevision{LoadID: load.ID, OldQty: load.Qty, NewQty: qty, UserID: user, Reason: strings.TrimSpace(reason)}).Error; err != nil {
+			return err
+		}
+		return tx.Model(&load).Update("qty", qty).Error
+	})
+}
+
+func (v Visits) Weigh(id string, user uint, empty, loaded float64) error {
+	if !validNumber(empty) || !validNumber(loaded) || loaded <= empty {
+		return apperror.ErrInvalid
+	}
+	return v.mutate(id, user, WaitingExit, func(tx *gorm.DB, visit *Visit) error {
+		if !CanTransition(visit.Status, Weighed) {
+			return apperror.ErrConflict
+		}
+		net := math.Round((loaded-empty)*1000) / 1000
+		if err := tx.Create(&Weighing{VisitID: id, UserID: user, EmptyWeight: empty, LoadedWeight: loaded, NetWeight: net}).Error; err != nil {
+			return err
+		}
+		if err := tx.Model(visit).Update("status", Weighed).Error; err != nil {
+			return err
+		}
+		if err := tx.Create(&Audit{VisitID: id, Actor: fmt.Sprintf("user:%d", user), Action: Weighed}).Error; err != nil {
+			return err
+		}
+		return tx.Model(visit).Update("status", WaitingExit).Error
+	})
+}
+
+func (v Visits) Exit(id string, user uint) error {
+	return v.mutate(id, user, "exited", func(tx *gorm.DB, visit *Visit) error {
+		if visit.Status == Weighed {
+			if err := tx.Model(visit).Update("status", WaitingExit).Error; err != nil {
+				return err
+			}
+			if err := tx.Create(&Audit{VisitID: id, Actor: fmt.Sprintf("user:%d", user), Action: WaitingExit}).Error; err != nil {
+				return err
+			}
+		}
+		if !CanTransition(visit.Status, Exited) {
+			return apperror.ErrConflict
+		}
+		var weighing Weighing
+		if err := tx.First(&weighing, "visit_id = ?", id).Error; err != nil {
+			return err
+		}
+		var n int64
+		if err := tx.Model(&Load{}).Where("visit_id = ?", id).Count(&n).Error; err != nil {
+			return err
+		}
+		if n == 0 {
+			return apperror.ErrInvalid
+		}
+		var actor identity.User
+		if err := tx.First(&actor, user).Error; err != nil {
+			return err
+		}
+		if err := tx.Create(&GateOut{VisitID: id, UserID: user, UserName: actor.Name}).Error; err != nil {
+			return err
+		}
+		return tx.Model(visit).Update("status", Exited).Error
+	})
+}

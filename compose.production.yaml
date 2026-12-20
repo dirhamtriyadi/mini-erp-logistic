@@ -1,0 +1,90 @@
+name: mini-erp
+x-api-env: &api-env
+  DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?sslmode=disable
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+  APP_ENV: production
+  OTP_PROVIDER: ${OTP_PROVIDER:-whatsmeow}
+  TRUSTED_PROXIES: ${AUDIT_PROXY_IP:-172.30.250.2}
+  WEB_ORIGIN: ${WEB_ORIGIN:?Set WEB_ORIGIN}
+  WEB_ALLOWED_ORIGINS: ${WEB_ALLOWED_ORIGINS:-}
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test:
+        [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    image: ${API_IMAGE:?Set API_IMAGE}
+    environment: *api-env
+    command: [migrate]
+    depends_on:
+      db: { condition: service_healthy }
+    profiles: [tools]
+  seed:
+    image: ${API_IMAGE:?Set API_IMAGE}
+    environment: *api-env
+    command: [seed]
+    depends_on:
+      db: { condition: service_healthy }
+    profiles: [tools]
+  api:
+    image: ${API_IMAGE:?Set API_IMAGE}
+    restart: unless-stopped
+    environment: *api-env
+    networks:
+      default: {}
+      audit_proxy:
+        aliases: [api-proxy]
+        ipv4_address: ${AUDIT_API_IP:-172.30.250.3}
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      db: { condition: service_healthy }
+  web:
+    image: ${WEB_IMAGE:?Set WEB_IMAGE}
+    restart: unless-stopped
+    environment:
+      API_BASE_URL: ${API_BASE_URL:-http://api:8080}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      api: { condition: service_healthy }
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+    ports: ["80:80", "443:443"]
+    networks:
+      default: {}
+      audit_proxy:
+        ipv4_address: ${AUDIT_PROXY_IP:-172.30.250.2}
+    volumes:
+      [
+        "./infra/Caddyfile:/etc/caddy/Caddyfile:ro",
+        "caddy_data:/data",
+        "caddy_config:/config",
+      ]
+    depends_on:
+      web: { condition: service_healthy }
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  audit_proxy:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${AUDIT_PROXY_SUBNET:-172.30.250.0/29}

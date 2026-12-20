@@ -1,0 +1,38 @@
+package seeders
+
+import (
+	"mini-erp/backend/internal/modules/identity"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+// PermissionSeeder owns the application permission catalog. Add keys alongside
+// their endpoint guards; users can only assign existing keys through the API.
+func PermissionSeeder(db *gorm.DB) error {
+	rows := []identity.Permission{
+		{Key: "users.reset_password", Name: "Reset password pengguna"},
+		{Key: "trash.read", Name: "Lihat sampah"},
+		{Key: "trash.restore", Name: "Pulihkan sampah"},
+		{Key: "trash.purge", Name: "Hapus permanen sampah"},
+		{Key: "whatsapp.manage", Name: "Kelola koneksi WhatsApp OTP"},
+		{Key: "dashboard.read", Name: "Lihat dashboard"},
+		{Key: "reports.export", Name: "Ekspor laporan"},
+		{Key: "items.read", Name: "Lihat barang"},
+		{Key: "items.manage", Name: "Kelola barang"},
+		{Key: "expeditions.read", Name: "Lihat ekspedisi"},
+		{Key: "expeditions.manage", Name: "Kelola ekspedisi"},
+		{Key: "visits.read", Name: "Lihat seluruh kunjungan"},
+		{Key: "visits.read.own", Name: "Lihat kunjungan sendiri"},
+		{Key: "visits.create", Name: "Daftar kunjungan"},
+		{Key: "loads.start", Name: "Mulai muat"},
+		{Key: "loads.add", Name: "Tambah muatan"},
+		{Key: "loads.revise", Name: "Revisi qty"},
+		{Key: "loads.complete", Name: "Selesai muat"},
+		{Key: "weighings.create", Name: "Simpan timbang"},
+		{Key: "gate_out.create", Name: "Catat gate out"},
+		{Key: "audit.read", Name: "Lihat audit"},
+		{Key: "access.manage", Name: "Kelola user, role, dan permission"},
+	}
+	return db.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "key"}}, DoNothing: true}).Create(&rows).Error
+}

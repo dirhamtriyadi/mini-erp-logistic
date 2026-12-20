@@ -1,0 +1,116 @@
+name: mini-erp
+x-api-env: &api-env
+  DATABASE_URL: postgres://${POSTGRES_USER:-logistics}:${POSTGRES_PASSWORD:?Copy .env.example to .env}@db:5432/${POSTGRES_DB:-logistics}?sslmode=disable
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+  APP_ENV: development
+  OTP_PROVIDER: ${OTP_PROVIDER:-whatsmeow}
+  TRUSTED_PROXIES: ${AUDIT_PROXY_IP:-172.30.250.2}
+  API_PUBLIC_ORIGIN: ${API_PUBLIC_ORIGIN:-http://localhost:8080}
+  WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+  WEB_ALLOWED_ORIGINS: ${WEB_ALLOWED_ORIGINS:-}
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-logistics}
+      POSTGRES_USER: ${POSTGRES_USER:-logistics}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test:
+        [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  migrate:
+    # Rebuild from current source on up; cached layers keep unchanged builds fast.
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+      target: dev
+    environment: *api-env
+    command: [go, run, ./cmd/api, migrate]
+    volumes: ["go_cache:/root/.cache/go-build"]
+    depends_on:
+      db: { condition: service_healthy }
+  seed:
+    # Rebuild from current source on up; cached layers keep unchanged builds fast.
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+      target: dev
+    environment: *api-env
+    command: [go, run, ./cmd/api, seed]
+    volumes: ["go_cache:/root/.cache/go-build"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  api:
+    # Rebuild from current source on up; cached layers keep unchanged builds fast.
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+      target: dev
+    environment: *api-env
+    networks:
+      default: {}
+      audit_proxy:
+        aliases: [api-proxy]
+        ipv4_address: ${AUDIT_API_IP:-172.30.250.3}
+    volumes: ["./apps/backend:/app", "go_cache:/root/.cache/go-build"]
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/healthz]
+      interval: 5s
+      timeout: 3s
+      start_period: 90s
+      retries: 20
+    develop:
+      watch:
+        - action: restart
+          path: apps/backend
+  web:
+    # Rebuild from current source on up; cached layers keep unchanged builds fast.
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+      target: dev
+    environment:
+      API_BASE_URL: ${API_BASE_URL:-http://api:8080}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    volumes:
+      [
+        "./apps/frontend/src:/app/apps/frontend/src",
+        "web_next:/app/apps/frontend/.next",
+      ]
+    depends_on:
+      api: { condition: service_healthy }
+  gateway:
+    image: caddy:2-alpine
+    ports: ["127.0.0.1:3000:3000", "127.0.0.1:8080:8080"]
+    volumes: ["./infra/Caddyfile.dev:/etc/caddy/Caddyfile:ro"]
+    networks:
+      default: {}
+      audit_proxy:
+        ipv4_address: ${AUDIT_PROXY_IP:-172.30.250.2}
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_started }
+volumes:
+  postgres_data:
+  go_cache:
+  web_next:
+
+networks:
+  audit_proxy:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${AUDIT_PROXY_SUBNET:-172.30.250.0/29}

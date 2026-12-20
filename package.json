@@ -1,0 +1,20 @@
+{
+  "name": "mini-erp-monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/frontend"
+  ],
+  "scripts": {
+    "dev:frontend": "npm run dev -w apps/frontend",
+    "build:frontend": "npm run build -w apps/frontend",
+    "check:frontend": "npm run typecheck -w apps/frontend && npm run lint -w apps/frontend",
+    "format": "prettier --write apps/frontend/src apps/frontend/*.json apps/frontend/*.mjs apps/frontend/*.ts package.json .github/workflows/*.yml compose*.yaml README.md docs",
+    "format:check": "prettier --check apps/frontend/src apps/frontend/*.json apps/frontend/*.mjs apps/frontend/*.ts package.json .github/workflows/*.yml compose*.yaml README.md docs"
+  },
+  "engines": {
+    "node": ">=24 <27"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  }
+}

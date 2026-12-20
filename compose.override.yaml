@@ -1,0 +1,16 @@
+services:
+  db:
+    ports: !override
+      - "0.0.0.0:65432:5432"
+  api:
+    environment:
+      API_PUBLIC_ORIGIN: http://${LAN_HOST:-192.168.1.34}:8081
+      WEB_ORIGIN: http://${LAN_HOST:-192.168.1.34}:3001
+      WEB_ALLOWED_ORIGINS: ${WEB_ALLOWED_ORIGINS:-http://localhost:3001,http://127.0.0.1:3001}
+  web:
+    environment:
+      WEB_ORIGIN: http://${LAN_HOST:-192.168.1.34}:3001
+  gateway:
+    ports: !override
+      - "0.0.0.0:3001:3000"
+      - "0.0.0.0:8081:8080"

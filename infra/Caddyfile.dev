@@ -1,0 +1,26 @@
+{
+	auto_https off
+	admin off
+}
+
+# Both web and Android reach the same edge. Always replace client-supplied IP headers.
+:3000 {
+	@backend path /api/* /healthz /swagger/*
+	handle @backend {
+		reverse_proxy api-proxy:8080 {
+			header_up X-Forwarded-For {http.request.remote.host}
+			header_up -X-Real-IP
+			header_up -Forwarded
+		}
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}
+:8080 {
+	reverse_proxy api-proxy:8080 {
+		header_up X-Forwarded-For {http.request.remote.host}
+		header_up -X-Real-IP
+		header_up -Forwarded
+	}
+}

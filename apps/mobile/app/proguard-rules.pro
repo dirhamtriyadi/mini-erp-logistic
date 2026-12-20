@@ -1,0 +1,1 @@
+-keep class id.minierp.mobile.core.model.** { *; }

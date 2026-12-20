@@ -1,0 +1,21 @@
+ALTER TABLE users ADD COLUMN phone TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN auth_version BIGINT NOT NULL DEFAULT 1;
+CREATE UNIQUE INDEX users_phone_unique ON users(phone) WHERE phone <> '';
+CREATE TABLE permissions (id BIGSERIAL PRIMARY KEY, key TEXT NOT NULL UNIQUE, name TEXT NOT NULL);
+CREATE TABLE roles (id BIGSERIAL PRIMARY KEY, name TEXT NOT NULL UNIQUE);
+CREATE TABLE role_permissions (role_id BIGINT NOT NULL REFERENCES roles ON DELETE CASCADE, permission_id BIGINT NOT NULL REFERENCES permissions ON DELETE CASCADE, PRIMARY KEY(role_id,permission_id));
+CREATE INDEX role_permissions_permission ON role_permissions(permission_id);
+CREATE TABLE user_roles (user_id BIGINT NOT NULL REFERENCES users ON DELETE CASCADE, role_id BIGINT NOT NULL REFERENCES roles ON DELETE CASCADE, PRIMARY KEY(user_id,role_id));
+CREATE INDEX user_roles_role ON user_roles(role_id);
+CREATE TABLE user_permissions (user_id BIGINT NOT NULL REFERENCES users ON DELETE CASCADE, permission_id BIGINT NOT NULL REFERENCES permissions ON DELETE CASCADE, PRIMARY KEY(user_id,permission_id));
+CREATE INDEX user_permissions_permission ON user_permissions(permission_id);
+CREATE TABLE auth_defaults (method TEXT PRIMARY KEY, role_id BIGINT NOT NULL REFERENCES roles ON DELETE RESTRICT);
+-- Preserve existing access on upgrade. Empty installations receive their defaults from seeders.
+INSERT INTO roles(name) SELECT DISTINCT role FROM users;
+INSERT INTO user_roles(user_id,role_id) SELECT u.id,r.id FROM users u JOIN roles r ON r.name=u.role;
+INSERT INTO permissions(key,name) SELECT p.key,p.name FROM (VALUES ('dashboard.read','Lihat dashboard'),('reports.export','Ekspor laporan'),('items.read','Lihat barang'),('items.manage','Kelola barang'),('expeditions.read','Lihat ekspedisi'),('expeditions.manage','Kelola ekspedisi'),('visits.read','Lihat seluruh kunjungan'),('visits.read.own','Lihat kunjungan sendiri'),('visits.create','Daftar kunjungan'),('loads.start','Mulai muat'),('loads.add','Tambah muatan'),('loads.revise','Revisi qty'),('loads.complete','Selesai muat'),('weighings.create','Simpan timbang'),('gate_out.create','Catat gate out'),('audit.read','Lihat audit'),('access.manage','Kelola user, role, dan permission')) AS p(key,name) WHERE EXISTS (SELECT 1 FROM users);
+INSERT INTO role_permissions(role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.name='admin' AND p.key IN ('dashboard.read','reports.export','items.read','items.manage','expeditions.read','expeditions.manage','visits.read','loads.start','loads.add','loads.revise','loads.complete','weighings.create','gate_out.create','audit.read','access.manage');
+INSERT INTO role_permissions(role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.name='gudang' AND p.key IN ('items.read','expeditions.read','visits.read','loads.start','loads.add','loads.revise','loads.complete');
+INSERT INTO role_permissions(role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.name='timbang' AND p.key IN ('items.read','expeditions.read','visits.read','weighings.create');
+INSERT INTO role_permissions(role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.name='satpam' AND p.key IN ('items.read','expeditions.read','visits.read','gate_out.create');
+ALTER TABLE users DROP COLUMN role;

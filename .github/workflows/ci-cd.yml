@@ -1,0 +1,164 @@
+name: CI and deploy
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: logistics_test
+          POSTGRES_USER: logistics
+          POSTGRES_PASSWORD: test-only-password
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U logistics -d logistics_test"
+          --health-interval 5s --health-timeout 3s --health-retries 15
+    defaults:
+      run:
+        working-directory: apps/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: apps/backend/go.sum
+      - run: test -z "$(gofmt -l .)"
+      - run: make -C ../.. swagger
+      - run: git diff --exit-code -- docs
+      - run: go vet ./...
+      - run: go test -race ./...
+        env:
+          TEST_DATABASE_URL: postgres://logistics:test-only-password@localhost:5432/logistics_test?sslmode=disable
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run check:frontend
+      - run: npm run build:frontend
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+        working-directory: apps/mobile
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mini-erp-debug-apk
+          path: apps/mobile/app/build/outputs/apk/debug/*.apk
+  images:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [api, web, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      api: ${{ steps.names.outputs.api }}
+      web: ${{ steps.names.outputs.web }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: names
+        env:
+          REPOSITORY: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          repo="${REPOSITORY,,}"
+          echo "api=ghcr.io/${repo}-api:${SHA}" >> "$GITHUB_OUTPUT"
+          echo "web=ghcr.io/${repo}-web:${SHA}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/backend/Dockerfile
+          target: runtime
+          load: true
+          tags: |
+            mini-erp-api:local
+            ${{ steps.names.outputs.api }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/frontend/Dockerfile
+          target: runtime
+          load: true
+          tags: |
+            mini-erp-web:local
+            ${{ steps.names.outputs.web }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+      - name: Smoke test production images
+        run: |
+          docker compose -p mini-erp-smoke -f infra/compose.smoke.yaml up -d --wait --wait-timeout 120
+          address=$(docker compose -p mini-erp-smoke -f infra/compose.smoke.yaml port web 3000)
+          python3 scripts/smoke.py "http://$address"
+      - name: Publish verified images
+        env:
+          API_IMAGE: ${{ steps.names.outputs.api }}
+          WEB_IMAGE: ${{ steps.names.outputs.web }}
+        run: |
+          docker push "$API_IMAGE"
+          docker push "$WEB_IMAGE"
+      - name: Clean up smoke stack
+        if: always()
+        run: docker compose -p mini-erp-smoke -f infra/compose.smoke.yaml down
+  deploy:
+    needs: images
+    if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: production-deployment
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy over verified SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_SERVER: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER_NAME: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          API_IMAGE: ${{ needs.images.outputs.api }}
+          WEB_IMAGE: ${{ needs.images.outputs.web }}
+        run: |
+          set -Eeuo pipefail
+          if [[ ! "$DEPLOY_SSH_PORT" =~ ^[1-9][0-9]{0,4}$ ]] || (( DEPLOY_SSH_PORT > 65535 )); then
+            echo "DEPLOY_PORT must be an integer between 1 and 65535" >&2
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -p "$DEPLOY_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER_NAME@$DEPLOY_SERVER" 'mkdir -p /opt/mini-erp/infra'
+          scp -P "$DEPLOY_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes compose.production.yaml "$DEPLOY_USER_NAME@$DEPLOY_SERVER:/opt/mini-erp/"
+          scp -P "$DEPLOY_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes infra/Caddyfile infra/deploy.sh "$DEPLOY_USER_NAME@$DEPLOY_SERVER:/opt/mini-erp/infra/"
+          ssh -p "$DEPLOY_SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$DEPLOY_USER_NAME@$DEPLOY_SERVER" "API_IMAGE='$API_IMAGE' WEB_IMAGE='$WEB_IMAGE' bash /opt/mini-erp/infra/deploy.sh"

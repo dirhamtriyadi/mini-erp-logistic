@@ -1,0 +1,224 @@
+package id.minierp.mobile.core.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import id.minierp.mobile.core.data.Repository
+import id.minierp.mobile.core.model.*
+import java.util.UUID
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import retrofit2.HttpException
+
+data class OperationsState(
+    val user: Principal? = null,
+    val busy: Boolean = false,
+    val error: String? = null,
+    val message: String? = null,
+    val visits: List<Visit> = emptyList(),
+    val selected: Visit? = null,
+    val items: List<Item> = emptyList(),
+    val expeditions: List<Expedition> = emptyList(),
+    val page: Int = 1,
+    val total: Int = 0,
+) {
+    fun can(key: String) = user?.can(key) == true
+}
+
+class OperationsViewModel : ViewModel() {
+    private val repository = Repository()
+    private var refreshJob: Job? = null
+    private var query = ""
+    private var currentPage = 1
+    private var statusFilter: String? = null
+    private var sortBy = "created_at"
+    private var order = "desc"
+    private val mutable = MutableStateFlow(OperationsState())
+    val state = mutable.asStateFlow()
+
+    private fun run(block: suspend () -> Unit) {
+        if (mutable.value.busy) return
+        viewModelScope.launch {
+            mutable.update { it.copy(busy = true, error = null, message = null) }
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val message =
+                    if (e is HttpException) {
+                        runCatching {
+                                JSONObject(e.response()?.errorBody()?.string().orEmpty())
+                                    .optString("message", "Permintaan gagal")
+                            }
+                            .getOrDefault("Permintaan gagal")
+                    } else e.message ?: "Koneksi gagal"
+                val failedPath = (e as? HttpException)?.response()?.raw()?.request?.url?.encodedPath
+                val isLoginRequest = failedPath in setOf(
+                    "/api/v1/auth/login",
+                    "/api/v1/auth/otp/request",
+                    "/api/v1/auth/otp/verify",
+                )
+                // A rejected login/OTP is not an expired session. Only protected
+                // requests made with an existing session should force sign-out.
+                val hasSession = mutable.value.user != null && !repository.token.isNullOrBlank()
+                if (e is HttpException && e.code() == 401 && hasSession && !isLoginRequest) {
+                    refreshJob?.cancel()
+                    repository.clear()
+                    mutable.value = OperationsState(error = "Sesi berakhir. Silakan login kembali.")
+                } else {
+                    if (e is HttpException && e.code() == 409) {
+                        val id = mutable.value.selected?.id
+                        if (id != null) {
+                            try {
+                                val visit = repository.api.visit(id).data
+                                mutable.update { it.copy(selected = visit) }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                // Preserve the original conflict when refreshing also fails.
+                            }
+                        }
+                    }
+                    mutable.update { it.copy(error = message) }
+                }
+            } finally {
+                mutable.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    private suspend fun signedIn(session: Session) {
+        refreshJob?.cancel()
+        repository.clear()
+        query = ""; currentPage = 1; statusFilter = null; sortBy = "created_at"; order = "desc"
+        repository.token = session.token
+        mutable.update { it.copy(user = session.user) }
+        reload()
+    }
+
+    private suspend fun reload(query: String = this.query, page: Int = currentPage) {
+        val user = repository.api.me().data
+        val visits =
+            if (user.can("visits.read") || user.can("visits.read.own"))
+                repository.api.visits(query, page, statusFilter, sortBy, order)
+            else ApiResponse(true, "OK", emptyList(), PageMeta(page, 50, 0, 0, false, false))
+        val items = if (user.can("items.read")) repository.items() else emptyList()
+        val expeditions =
+            if (user.can("expeditions.read")) repository.expeditions() else emptyList()
+        mutable.update {
+            it.copy(
+                user = user,
+                visits = visits.data,
+                items = items,
+                expeditions = expeditions,
+                page = page,
+                total = visits.meta?.total ?: 0,
+            )
+        }
+    }
+
+    fun login(username: String, password: String) = run {
+        signedIn(repository.api.login(mapOf("username" to username, "password" to password)).data)
+    }
+
+    fun requestOTP(phone: String) = run {
+        val result = repository.api.requestOTP(mapOf("phone" to phone)).data
+        mutable.update {
+            it.copy(
+                message =
+                    result.dev_code?.let { code -> "OTP development: $code" } ?: result.message
+            )
+        }
+    }
+
+    fun verifyOTP(phone: String, code: String) = run {
+        signedIn(repository.api.verifyOTP(mapOf("phone" to phone, "code" to code)).data)
+    }
+
+    fun refresh(query: String = this.query, page: Int = currentPage, status: String? = statusFilter, sort: String = sortBy, direction: String = order, forceCatalog: Boolean = false) {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
+            // A search entered during an API action must not be silently dropped.
+            mutable.first { !it.busy }
+            if (mutable.value.user == null) return@launch
+            this@OperationsViewModel.query = query
+            currentPage = page; statusFilter = status; sortBy = sort; order = direction
+            run {
+                if (forceCatalog) repository.invalidateCatalog()
+                reload(query, page)
+            }
+        }
+    }
+
+    fun select(id: String) = run {
+        val visit = repository.api.visit(UUID.fromString(id).toString()).data
+        mutable.update { it.copy(selected = visit) }
+    }
+
+    fun scan(raw: String) {
+        val id =
+            runCatching { if (raw.trim().startsWith("{")) JSONObject(raw).getString("id") else raw }
+                .getOrNull()
+        if (id == null) {
+            error("QR tidak valid")
+            return
+        }
+        select(id)
+    }
+
+    fun register(plate: String, name: String, expedition: Long) = run {
+        val visit =
+            repository.api
+                .register(
+                    mapOf("plate" to plate, "driver_name" to name, "expedition_id" to expedition)
+                )
+                .data
+        mutable.update { it.copy(selected = visit) }
+        reload()
+    }
+
+    fun action(action: String, body: Map<String, Any> = emptyMap()) = run {
+        val id = mutable.value.selected?.id ?: return@run
+        repository.api.action(id, action, body)
+        val visit = repository.api.visit(id).data
+        mutable.update { it.copy(selected = visit) }
+        reload()
+    }
+
+    fun revise(load: Long, qty: Double, reason: String) = run {
+        val id = mutable.value.selected?.id ?: return@run
+        val visit = repository.api.revise(id, load, mapOf("qty" to qty, "reason" to reason)).data
+        mutable.update { it.copy(selected = visit) }
+        reload()
+    }
+
+    fun error(message: String) {
+        mutable.update { it.copy(error = message) }
+    }
+
+    fun changePassword(current: String, new: String) = run {
+        refreshJob?.cancel()
+        val response = repository.api.changePassword(mapOf("current_password" to current, "new_password" to new))
+        if (!response.isSuccessful) throw HttpException(response)
+        repository.clear()
+        mutable.value = OperationsState(message = "Password berhasil diganti. Silakan login kembali.")
+    }
+
+    fun back() {
+        mutable.update { it.copy(selected = null, error = null, message = null) }
+    }
+
+    fun logout() = run {
+        refreshJob?.cancel()
+        val response = repository.api.logout()
+        if (!response.isSuccessful) throw HttpException(response)
+        repository.clear()
+        mutable.value = OperationsState()
+    }
+}

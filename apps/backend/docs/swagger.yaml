@@ -1,0 +1,4710 @@
+basePath: /
+definitions:
+  internal_httpapi.HealthData:
+    properties:
+      status:
+        type: string
+    type: object
+  internal_modules_audit.ActivityLog:
+    properties:
+      action:
+        type: string
+      actor_id:
+        type: integer
+      actor_name:
+        type: string
+      after_data:
+        type: object
+      attempted_subject:
+        type: string
+      before_data:
+        type: object
+      created_at:
+        type: string
+      credential_changed:
+        type: boolean
+      db_user:
+        type: string
+      duration_ms:
+        type: integer
+      id:
+        type: integer
+      ip_address:
+        type: string
+      kind:
+        type: string
+      method:
+        type: string
+      request_id:
+        type: string
+      resource:
+        type: string
+      resource_id:
+        type: string
+      route:
+        type: string
+      status:
+        type: integer
+      user_agent:
+        type: string
+    type: object
+  internal_modules_catalog.CreateExpeditionInput:
+    properties:
+      address:
+        maxLength: 500
+        type: string
+      name:
+        maxLength: 100
+        type: string
+      phone:
+        maxLength: 30
+        type: string
+    required:
+    - name
+    type: object
+  internal_modules_catalog.CreateItemInput:
+    properties:
+      code:
+        maxLength: 30
+        type: string
+      name:
+        maxLength: 100
+        type: string
+      unit:
+        maxLength: 30
+        type: string
+    required:
+    - code
+    - name
+    - unit
+    type: object
+  internal_modules_catalog.Expedition:
+    properties:
+      address:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      phone:
+        type: string
+    type: object
+  internal_modules_catalog.Item:
+    properties:
+      active:
+        type: boolean
+      code:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      unit:
+        type: string
+    type: object
+  internal_modules_catalog.UpdateExpeditionInput:
+    properties:
+      address:
+        maxLength: 500
+        type: string
+      name:
+        maxLength: 100
+        minLength: 1
+        type: string
+      phone:
+        maxLength: 30
+        type: string
+    type: object
+  internal_modules_catalog.UpdateItemInput:
+    properties:
+      active:
+        type: boolean
+      code:
+        maxLength: 30
+        minLength: 1
+        type: string
+      name:
+        maxLength: 100
+        minLength: 1
+        type: string
+      unit:
+        maxLength: 30
+        minLength: 1
+        type: string
+    type: object
+  internal_modules_identity.ChangePasswordInput:
+    properties:
+      current_password:
+        maxLength: 72
+        type: string
+      new_password:
+        maxLength: 72
+        minLength: 8
+        type: string
+    required:
+    - current_password
+    - new_password
+    type: object
+  internal_modules_identity.CreateUserInput:
+    properties:
+      name:
+        maxLength: 100
+        minLength: 2
+        type: string
+      password:
+        maxLength: 72
+        minLength: 8
+        type: string
+      permission_ids:
+        items:
+          type: integer
+        maxItems: 200
+        type: array
+        uniqueItems: true
+      role_ids:
+        items:
+          type: integer
+        maxItems: 100
+        type: array
+        uniqueItems: true
+      username:
+        maxLength: 100
+        minLength: 3
+        type: string
+    required:
+    - name
+    - password
+    - username
+    type: object
+  internal_modules_identity.LoginInput:
+    properties:
+      password:
+        maxLength: 72
+        type: string
+      username:
+        maxLength: 100
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  internal_modules_identity.OTPRequestInput:
+    properties:
+      phone:
+        type: string
+    required:
+    - phone
+    type: object
+  internal_modules_identity.OTPResult:
+    properties:
+      dev_code:
+        type: string
+      message:
+        type: string
+    type: object
+  internal_modules_identity.OTPVerifyInput:
+    properties:
+      code:
+        type: string
+      phone:
+        type: string
+    required:
+    - code
+    - phone
+    type: object
+  internal_modules_identity.Permission:
+    properties:
+      id:
+        type: integer
+      key:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_modules_identity.Principal:
+    properties:
+      name:
+        type: string
+      permissions:
+        items:
+          type: string
+        type: array
+      phone:
+        type: string
+      roles:
+        items:
+          $ref: '#/definitions/internal_modules_identity.Role'
+        type: array
+      user_id:
+        type: integer
+    type: object
+  internal_modules_identity.ResetPasswordInput:
+    properties:
+      new_password:
+        maxLength: 72
+        minLength: 8
+        type: string
+    required:
+    - new_password
+    type: object
+  internal_modules_identity.Role:
+    properties:
+      id:
+        type: integer
+      name:
+        type: string
+      permissions:
+        items:
+          $ref: '#/definitions/internal_modules_identity.Permission'
+        type: array
+    type: object
+  internal_modules_identity.RoleInput:
+    properties:
+      name:
+        maxLength: 80
+        minLength: 2
+        type: string
+      permission_ids:
+        items:
+          type: integer
+        maxItems: 200
+        type: array
+        uniqueItems: true
+    required:
+    - name
+    type: object
+  internal_modules_identity.Session:
+    properties:
+      token:
+        type: string
+      user:
+        $ref: '#/definitions/internal_modules_identity.Principal'
+    type: object
+  internal_modules_identity.UpdateUserInput:
+    properties:
+      active:
+        type: boolean
+      name:
+        maxLength: 100
+        minLength: 2
+        type: string
+    type: object
+  internal_modules_identity.User:
+    properties:
+      active:
+        type: boolean
+      direct_permissions:
+        items:
+          $ref: '#/definitions/internal_modules_identity.Permission'
+        type: array
+      id:
+        type: integer
+      name:
+        type: string
+      phone:
+        type: string
+      roles:
+        items:
+          $ref: '#/definitions/internal_modules_identity.Role'
+        type: array
+      username:
+        type: string
+    type: object
+  internal_modules_identity.UserAccessInput:
+    properties:
+      permission_ids:
+        items:
+          type: integer
+        maxItems: 200
+        type: array
+        uniqueItems: true
+      role_ids:
+        items:
+          type: integer
+        maxItems: 100
+        type: array
+        uniqueItems: true
+    type: object
+  internal_modules_reporting.DailyTotal:
+    properties:
+      date:
+        type: string
+      total:
+        type: integer
+    type: object
+  internal_modules_reporting.DashboardCounts:
+    properties:
+      exited:
+        type: integer
+      loading:
+        type: integer
+      today:
+        type: integer
+      waiting_weigh:
+        type: integer
+    type: object
+  internal_modules_reporting.DashboardData:
+    properties:
+      counts:
+        $ref: '#/definitions/internal_modules_reporting.DashboardCounts'
+      daily:
+        items:
+          $ref: '#/definitions/internal_modules_reporting.DailyTotal'
+        type: array
+      expedition_tonnage:
+        items:
+          $ref: '#/definitions/internal_modules_reporting.ExpeditionTonnage'
+        type: array
+      status_distribution:
+        items:
+          $ref: '#/definitions/internal_modules_reporting.StatusTotal'
+        type: array
+    type: object
+  internal_modules_reporting.ExpeditionTonnage:
+    properties:
+      expedition_id:
+        type: integer
+      expedition_name:
+        type: string
+      net_weight:
+        type: number
+      vehicles:
+        type: integer
+    type: object
+  internal_modules_reporting.StatusTotal:
+    properties:
+      status:
+        type: string
+      total:
+        type: integer
+    type: object
+  internal_modules_trash.BatchInput:
+    properties:
+      all:
+        type: boolean
+      ids:
+        items:
+          type: integer
+        maxItems: 100
+        type: array
+        uniqueItems: true
+    type: object
+  internal_modules_trash.BatchResult:
+    properties:
+      affected:
+        type: integer
+    type: object
+  internal_modules_trash.Entry:
+    properties:
+      deleted_at:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+    type: object
+  internal_modules_visits.AddLoadInput:
+    properties:
+      item_id:
+        type: integer
+      qty:
+        type: number
+    required:
+    - item_id
+    - qty
+    type: object
+  internal_modules_visits.Audit:
+    properties:
+      action:
+        type: string
+      actor:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: integer
+      visit_id:
+        type: string
+    type: object
+  internal_modules_visits.GateOut:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      user_id:
+        type: integer
+      user_name:
+        type: string
+      visit_id:
+        type: string
+    type: object
+  internal_modules_visits.Load:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      item:
+        $ref: '#/definitions/mini-erp_backend_internal_modules_catalog.Item'
+      item_id:
+        type: integer
+      qty:
+        type: number
+      unit:
+        type: string
+      updated_at:
+        type: string
+      visit_id:
+        type: string
+    type: object
+  internal_modules_visits.LoadRevision:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      load_id:
+        type: integer
+      new_qty:
+        type: number
+      old_qty:
+        type: number
+      reason:
+        type: string
+      user_id:
+        type: integer
+    type: object
+  internal_modules_visits.Register:
+    properties:
+      driver_name:
+        maxLength: 100
+        minLength: 2
+        type: string
+      expedition_id:
+        type: integer
+      plate:
+        maxLength: 16
+        minLength: 3
+        type: string
+    required:
+    - driver_name
+    - expedition_id
+    - plate
+    type: object
+  internal_modules_visits.ReviseLoadInput:
+    properties:
+      qty:
+        type: number
+      reason:
+        maxLength: 500
+        minLength: 3
+        type: string
+    required:
+    - qty
+    - reason
+    type: object
+  internal_modules_visits.Vehicle:
+    properties:
+      id:
+        type: integer
+      plate:
+        type: string
+    type: object
+  internal_modules_visits.Visit:
+    properties:
+      created_at:
+        type: string
+      driver_name:
+        type: string
+      expedition:
+        $ref: '#/definitions/mini-erp_backend_internal_modules_catalog.Expedition'
+      expedition_id:
+        type: integer
+      gate_out:
+        $ref: '#/definitions/internal_modules_visits.GateOut'
+      id:
+        type: string
+      loads:
+        items:
+          $ref: '#/definitions/internal_modules_visits.Load'
+        type: array
+      phone:
+        type: string
+      queue_number:
+        type: string
+      status:
+        type: string
+      vehicle:
+        $ref: '#/definitions/internal_modules_visits.Vehicle'
+      vehicle_id:
+        type: integer
+      weighing:
+        $ref: '#/definitions/internal_modules_visits.Weighing'
+    type: object
+  internal_modules_visits.WeighInput:
+    properties:
+      empty_weight:
+        type: number
+      loaded_weight:
+        type: number
+    required:
+    - empty_weight
+    - loaded_weight
+    type: object
+  internal_modules_visits.Weighing:
+    properties:
+      created_at:
+        type: string
+      empty_weight:
+        type: number
+      id:
+        type: integer
+      loaded_weight:
+        type: number
+      net_weight:
+        type: number
+      user_id:
+        type: integer
+      visit_id:
+        type: string
+    type: object
+  internal_modules_whatsapp.Status:
+    properties:
+      connected:
+        type: boolean
+      message:
+        type: string
+      paired:
+        type: boolean
+      phone:
+        type: string
+      provider:
+        type: string
+      qr:
+        type: string
+      qr_expires_at:
+        type: string
+      state:
+        type: string
+    type: object
+  mini-erp_backend_internal_modules_catalog.Expedition:
+    properties:
+      address:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      phone:
+        type: string
+    type: object
+  mini-erp_backend_internal_modules_catalog.Item:
+    properties:
+      active:
+        type: boolean
+      code:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      unit:
+        type: string
+    type: object
+  mini-erp_backend_internal_platform_httpx.PageLinks:
+    properties:
+      first:
+        type: string
+      last:
+        type: string
+      next:
+        type: string
+      previous:
+        type: string
+    type: object
+  mini-erp_backend_internal_platform_httpx.Pagination:
+    properties:
+      from:
+        type: integer
+      has_next:
+        type: boolean
+      has_previous:
+        type: boolean
+      order:
+        type: string
+      page:
+        example: 1
+        type: integer
+      per_page:
+        example: 50
+        type: integer
+      sort_by:
+        type: string
+      to:
+        type: integer
+      total:
+        example: 125
+        type: integer
+      total_pages:
+        example: 3
+        type: integer
+    type: object
+  mini-erp_backend_internal_platform_response.Envelope:
+    properties:
+      data: {}
+      error:
+        $ref: '#/definitions/mini-erp_backend_internal_platform_response.ErrorInfo'
+      links: {}
+      message:
+        type: string
+      meta: {}
+      request_id:
+        type: string
+      success:
+        type: boolean
+    type: object
+  mini-erp_backend_internal_platform_response.ErrorInfo:
+    properties:
+      code:
+        example: VALIDATION_ERROR
+        type: string
+      details:
+        additionalProperties:
+          items:
+            type: string
+          type: array
+        type: object
+    type: object
+info:
+  contact: {}
+  description: 'REST API with database RBAC. JSON uses data/meta/error envelopes;
+    204 and XLSX downloads have no JSON envelope. Supply Authorization: Bearer TOKEN.
+    Changing access is effective on the next request.'
+  title: Mini ERP Logistics API
+  version: "1.0"
+paths:
+  /api/v1/admin/activity-logs:
+    get:
+      description: Requires audit.read. Includes request attempts/results and transactional
+        before/after changes. Append-only; no edit/delete endpoint.
+      parameters:
+      - default: 1
+        description: Page
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 50
+        description: Page size
+        in: query
+        maximum: 100
+        minimum: 1
+        name: per_page
+        type: integer
+      - default: created_at
+        description: Sort field
+        enum:
+        - id
+        - created_at
+        - actor_id
+        - status
+        - resource
+        in: query
+        name: sort_by
+        type: string
+      - default: desc
+        description: Direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      - description: Search action, actor name, attempted login subject, resource,
+          request ID
+        in: query
+        name: q
+        type: string
+      - description: Event kind
+        enum:
+        - request_started
+        - request_completed
+        - data_change
+        in: query
+        name: kind
+        type: string
+      - description: Verified user ID
+        in: query
+        name: actor_id
+        type: integer
+      - description: Correlate a request and its changes
+        in: query
+        name: request_id
+        type: string
+      - description: Database table
+        in: query
+        name: resource
+        type: string
+      - description: Resource ID
+        in: query
+        name: resource_id
+        type: string
+      - description: HTTP status
+        in: query
+        name: status
+        type: integer
+      - description: YYYY-MM-DD inclusive, Asia/Jakarta
+        in: query
+        name: from
+        type: string
+      - description: YYYY-MM-DD inclusive, Asia/Jakarta
+        in: query
+        name: to
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/internal_modules_audit.ActivityLog'
+                  type: array
+                links:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.PageLinks'
+                meta:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.Pagination'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Browse system activity history
+      tags:
+      - Audit
+  /api/v1/admin/activity-logs/{log}:
+    get:
+      parameters:
+      - description: Log ID
+        in: path
+        name: log
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_audit.ActivityLog'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Show one activity event
+      tags:
+      - Audit
+  /api/v1/admin/dashboard:
+    get:
+      description: |-
+        Status distribution uses today's registrations; expedition net weight (kg) uses today's weighings. All dates use Asia/Jakarta.
+        Required permission: dashboard.read
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_reporting.DashboardData'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Dashboard operasional
+      tags:
+      - Reports
+  /api/v1/admin/expeditions:
+    post:
+      consumes:
+      - application/json
+      description: 'Required permission: expeditions.manage'
+      parameters:
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_catalog.CreateExpeditionInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: URI of the created resource
+              type: string
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_catalog.Expedition'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: createExpedition
+      tags:
+      - Expeditions
+  /api/v1/admin/expeditions/{expedition}:
+    delete:
+      description: 'Required permission: expeditions.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: expedition
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: deleteExpedition
+      tags:
+      - Expeditions
+    patch:
+      consumes:
+      - application/json
+      description: 'Required permission: expeditions.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: expedition
+        required: true
+        type: integer
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_catalog.UpdateExpeditionInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_catalog.Expedition'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: updateExpedition
+      tags:
+      - Expeditions
+  /api/v1/admin/items:
+    post:
+      consumes:
+      - application/json
+      description: 'Required permission: items.manage'
+      parameters:
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_catalog.CreateItemInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: URI of the created resource
+              type: string
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_catalog.Item'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: createItem
+      tags:
+      - Items
+  /api/v1/admin/items/{item}:
+    delete:
+      description: 'Required permission: items.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: item
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: deleteItem
+      tags:
+      - Items
+    patch:
+      consumes:
+      - application/json
+      description: 'Required permission: items.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: item
+        required: true
+        type: integer
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_catalog.UpdateItemInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_catalog.Item'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: updateItem
+      tags:
+      - Items
+  /api/v1/admin/permissions:
+    get:
+      description: 'Required permission: access.manage'
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        maximum: 1000000
+        minimum: 1
+        name: page
+        type: integer
+      - default: 50
+        description: Records per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: per_page
+        type: integer
+      - default: key
+        description: Allowed sort field; ID is the stable tie-breaker
+        enum:
+        - id
+        - key
+        - name
+        in: query
+        name: sort_by
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      - description: Literal case-insensitive search; max 100 bytes
+        in: query
+        name: q
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/internal_modules_identity.Permission'
+                  type: array
+                links:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.PageLinks'
+                meta:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.Pagination'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: permissions
+      tags:
+      - Permissions
+  /api/v1/admin/permissions/{permission}:
+    get:
+      description: 'Required permission: access.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: permission
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_identity.Permission'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: permission
+      tags:
+      - Permissions
+  /api/v1/admin/report.xlsx:
+    get:
+      description: 'Required permission: reports.export Inclusive registration dates
+        in Asia/Jakarta, maximum 31 days and 10000 visits.'
+      parameters:
+      - description: YYYY-MM-DD in Asia/Jakarta
+        in: query
+        name: from
+        required: true
+        type: string
+      - description: YYYY-MM-DD in Asia/Jakarta
+        in: query
+        name: to
+        required: true
+        type: string
+      produces:
+      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+      responses:
+        "200":
+          description: Excel workbook
+          schema:
+            type: file
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: report
+      tags:
+      - Reports
+  /api/v1/admin/roles:
+    get:
+      description: 'Required permission: access.manage'
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        maximum: 1000000
+        minimum: 1
+        name: page
+        type: integer
+      - default: 50
+        description: Records per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: per_page
+        type: integer
+      - default: name
+        description: Allowed sort field; ID is the stable tie-breaker
+        enum:
+        - id
+        - name
+        in: query
+        name: sort_by
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      - description: Literal case-insensitive search; max 100 bytes
+        in: query
+        name: q
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/internal_modules_identity.Role'
+                  type: array
+                links:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.PageLinks'
+                meta:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.Pagination'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: roles
+      tags:
+      - Roles
+    post:
+      consumes:
+      - application/json
+      description: 'Required permission: access.manage'
+      parameters:
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_identity.RoleInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: URI of the created resource
+              type: string
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_identity.Role'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: createRole
+      tags:
+      - Roles
+  /api/v1/admin/roles/{role}:
+    delete:
+      description: 'Required permission: access.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: role
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: deleteRole
+      tags:
+      - Roles
+    get:
+      description: 'Required permission: access.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: role
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_identity.Role'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: role
+      tags:
+      - Roles
+    put:
+      consumes:
+      - application/json
+      description: 'Required permission: access.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: role
+        required: true
+        type: integer
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_identity.RoleInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_identity.Role'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: updateRole
+      tags:
+      - Roles
+  /api/v1/admin/trash/{resource}:
+    get:
+      description: Requires trash.read AND the resource management permission. Only
+        deleted master data is returned.
+      parameters:
+      - description: Resource
+        enum:
+        - users
+        - roles
+        - items
+        - expeditions
+        in: path
+        name: resource
+        required: true
+        type: string
+      - default: 1
+        description: Page
+        in: query
+        name: page
+        type: integer
+      - default: 50
+        description: Page size, max 100
+        in: query
+        name: per_page
+        type: integer
+      - description: Nama
+        in: query
+        name: q
+        type: string
+      - description: Sort
+        enum:
+        - id
+        - name
+        - deleted_at
+        in: query
+        name: sort_by
+        type: string
+      - description: Order
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/internal_modules_trash.Entry'
+                  type: array
+                links:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.PageLinks'
+                meta:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.Pagination'
+              type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Daftar sampah
+      tags:
+      - Trash
+  /api/v1/admin/trash/{resource}/purge:
+    post:
+      consumes:
+      - application/json
+      description: Requires trash.read AND trash.purge AND resource management. Explicit
+        ids only (max 100). Referenced data cannot be purged. Atomic operation.
+      parameters:
+      - description: Resource
+        enum:
+        - users
+        - roles
+        - items
+        - expeditions
+        in: path
+        name: resource
+        required: true
+        type: string
+      - description: Selection
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_trash.BatchInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_trash.BatchResult'
+              type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Hapus permanen satu atau beberapa data sampah
+      tags:
+      - Trash
+  /api/v1/admin/trash/{resource}/restore:
+    post:
+      consumes:
+      - application/json
+      description: Requires trash.read AND trash.restore AND resource management.
+        Use ids (max 100) OR all=true. Atomic operation. Restore all ignores list
+        search and pagination.
+      parameters:
+      - description: Resource
+        enum:
+        - users
+        - roles
+        - items
+        - expeditions
+        in: path
+        name: resource
+        required: true
+        type: string
+      - description: Selection
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_trash.BatchInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_trash.BatchResult'
+              type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Pulihkan satu, terpilih, atau seluruh data sampah pada jenis yang dipilih
+      tags:
+      - Trash
+  /api/v1/admin/users:
+    get:
+      description: 'Required permission: access.manage'
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        maximum: 1000000
+        minimum: 1
+        name: page
+        type: integer
+      - default: 50
+        description: Records per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: per_page
+        type: integer
+      - default: id
+        description: Allowed sort field; ID is the stable tie-breaker
+        enum:
+        - id
+        - name
+        - username
+        - active
+        in: query
+        name: sort_by
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      - description: Literal case-insensitive search; max 100 bytes
+        in: query
+        name: q
+        type: string
+      - description: Filter by active state
+        in: query
+        name: active
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/internal_modules_identity.User'
+                  type: array
+                links:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.PageLinks'
+                meta:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.Pagination'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: users
+      tags:
+      - Users
+    post:
+      consumes:
+      - application/json
+      description: 'Required permission: access.manage'
+      parameters:
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_identity.CreateUserInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: URI of the created resource
+              type: string
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_identity.User'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: createUser
+      tags:
+      - Users
+  /api/v1/admin/users/{user}:
+    delete:
+      description: 'Required permission: access.manage Soft-delete; historical references
+        are preserved.'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: user
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: deleteUser
+      tags:
+      - Users
+    get:
+      description: 'Required permission: access.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: user
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_identity.User'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: user
+      tags:
+      - Users
+    patch:
+      consumes:
+      - application/json
+      description: 'Required permission: access.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: user
+        required: true
+        type: integer
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_identity.UpdateUserInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_identity.User'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: updateUser
+      tags:
+      - Users
+  /api/v1/admin/users/{user}/access:
+    put:
+      consumes:
+      - application/json
+      description: 'Required permission: access.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: user
+        required: true
+        type: integer
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_identity.UserAccessInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_identity.User'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: updateUserAccess
+      tags:
+      - Users
+  /api/v1/admin/users/{user}/reset-password:
+    post:
+      consumes:
+      - application/json
+      description: Requires access.manage AND users.reset_password. OTP-only accounts
+        cannot be reset. Password is never returned or audited.
+      parameters:
+      - description: User ID
+        in: path
+        name: user
+        required: true
+        type: integer
+      - description: Password baru
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_identity.ResetPasswordInput'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Reset password user dan akhiri semua sesi lama
+      tags:
+      - Users
+  /api/v1/admin/whatsapp:
+    get:
+      description: 'Required permission: whatsapp.manage. QR is sensitive and expires;
+        never cache or log the response.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_whatsapp.Status'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Status koneksi dan QR pairing WhatsApp
+      tags:
+      - WhatsApp
+  /api/v1/admin/whatsapp/connect:
+    post:
+      description: 'Required permission: whatsapp.manage. Poll GET /admin/whatsapp
+        for the QR and connection result. This does not send any messages.'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_whatsapp.Status'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Hubungkan atau mulai pairing WhatsApp
+      tags:
+      - WhatsApp
+  /api/v1/admin/whatsapp/logout:
+    post:
+      description: 'Required permission: whatsapp.manage. Requires a connected device
+        to unlink an existing paired session; failed unlink preserves the session.'
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Lepas sesi WhatsApp pengirim atau batalkan pairing
+      tags:
+      - WhatsApp
+  /api/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Public endpoint.
+      parameters:
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_identity.LoginInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_identity.Session'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      summary: login
+      tags:
+      - Authentication
+  /api/v1/auth/logout:
+    post:
+      description: Public endpoint.
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      summary: logout
+      tags:
+      - Authentication
+  /api/v1/auth/otp/request:
+    post:
+      consumes:
+      - application/json
+      description: Public endpoint.
+      parameters:
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_identity.OTPRequestInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_identity.OTPResult'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      summary: requestOTP
+      tags:
+      - Authentication
+  /api/v1/auth/otp/verify:
+    post:
+      consumes:
+      - application/json
+      description: Public endpoint.
+      parameters:
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_identity.OTPVerifyInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_identity.Session'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      summary: verifyOTP
+      tags:
+      - Authentication
+  /api/v1/expeditions:
+    get:
+      description: 'Required permission: expeditions.read or expeditions.manage'
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        maximum: 1000000
+        minimum: 1
+        name: page
+        type: integer
+      - default: 50
+        description: Records per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: per_page
+        type: integer
+      - default: name
+        description: Allowed sort field; ID is the stable tie-breaker
+        enum:
+        - id
+        - name
+        - phone
+        in: query
+        name: sort_by
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      - description: Literal case-insensitive search; max 100 bytes
+        in: query
+        name: q
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/internal_modules_catalog.Expedition'
+                  type: array
+                links:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.PageLinks'
+                meta:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.Pagination'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: expeditions
+      tags:
+      - Expeditions
+  /api/v1/expeditions/{expedition}:
+    get:
+      description: 'Required permission: expeditions.read or expeditions.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: expedition
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_catalog.Expedition'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: expedition
+      tags:
+      - Expeditions
+  /api/v1/items:
+    get:
+      description: 'Required permission: items.read or items.manage'
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        maximum: 1000000
+        minimum: 1
+        name: page
+        type: integer
+      - default: 50
+        description: Records per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: per_page
+        type: integer
+      - default: name
+        description: Allowed sort field; ID is the stable tie-breaker
+        enum:
+        - id
+        - code
+        - name
+        - unit
+        - active
+        in: query
+        name: sort_by
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      - description: Literal case-insensitive search; max 100 bytes
+        in: query
+        name: q
+        type: string
+      - description: Filter by active state
+        in: query
+        name: active
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/internal_modules_catalog.Item'
+                  type: array
+                links:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.PageLinks'
+                meta:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.Pagination'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: items
+      tags:
+      - Items
+  /api/v1/items/{item}:
+    get:
+      description: 'Required permission: items.read or items.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: item
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_catalog.Item'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: item
+      tags:
+      - Items
+  /api/v1/me:
+    get:
+      description: 'Required permission: authenticated'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_identity.Principal'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: me
+      tags:
+      - Authentication
+  /api/v1/me/password:
+    post:
+      consumes:
+      - application/json
+      description: 'Required permission: authenticated'
+      parameters:
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_identity.ChangePasswordInput'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: changePassword
+      tags:
+      - Authentication
+  /api/v1/visits:
+    get:
+      description: 'Required permission: visits.read or visits.read.own Own-read access
+        is restricted to the verified phone of the current user.'
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        maximum: 1000000
+        minimum: 1
+        name: page
+        type: integer
+      - default: 50
+        description: Records per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: per_page
+        type: integer
+      - default: created_at
+        description: Allowed sort field; ID is the stable tie-breaker
+        enum:
+        - id
+        - queue_number
+        - driver_name
+        - status
+        - created_at
+        - plate
+        in: query
+        name: sort_by
+        type: string
+      - default: desc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      - description: Literal case-insensitive search; max 100 bytes
+        in: query
+        name: q
+        type: string
+      - description: Visit status
+        enum:
+        - registered
+        - queued
+        - loading
+        - loaded
+        - weighed
+        - waiting_exit
+        - exited
+        in: query
+        name: status
+        type: string
+      - description: YYYY-MM-DD in Asia/Jakarta
+        in: query
+        name: from
+        type: string
+      - description: YYYY-MM-DD in Asia/Jakarta
+        in: query
+        name: to
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/internal_modules_visits.Visit'
+                  type: array
+                links:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.PageLinks'
+                meta:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.Pagination'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: list
+      tags:
+      - Visits
+    post:
+      consumes:
+      - application/json
+      description: 'Required permission: visits.create; requires verified phone'
+      parameters:
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.Register'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: URI of the created resource
+              type: string
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Visit'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: register
+      tags:
+      - Visits
+  /api/v1/visits/{id}:
+    get:
+      description: 'Required permission: visits.read or visits.read.own Own-read access
+        is restricted to the verified phone of the current user.'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Visit'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: detail
+      tags:
+      - Visits
+  /api/v1/visits/{id}/audit:
+    get:
+      description: 'Required permission: audit.read'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - default: 1
+        description: Page number
+        in: query
+        maximum: 1000000
+        minimum: 1
+        name: page
+        type: integer
+      - default: 50
+        description: Records per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: per_page
+        type: integer
+      - default: id
+        description: Allowed sort field; ID is the stable tie-breaker
+        enum:
+        - id
+        - action
+        - created_at
+        in: query
+        name: sort_by
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      - description: Literal case-insensitive search; max 100 bytes
+        in: query
+        name: q
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/internal_modules_visits.Audit'
+                  type: array
+                links:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.PageLinks'
+                meta:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.Pagination'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: audit
+      tags:
+      - Audit
+  /api/v1/visits/{id}/complete:
+    post:
+      description: 'Required permission: loads.complete'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Visit'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: complete
+      tags:
+      - Visits
+  /api/v1/visits/{id}/exit:
+    post:
+      description: 'Required permission: gate_out.create'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Visit'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: exit
+      tags:
+      - Visits
+  /api/v1/visits/{id}/loads:
+    post:
+      consumes:
+      - application/json
+      description: 'Required permission: loads.add'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.AddLoadInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: URI of the created resource
+              type: string
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Load'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: addLoad
+      tags:
+      - Loading
+  /api/v1/visits/{id}/loads/{load}:
+    get:
+      description: 'Required permission: visits.read or visits.read.own Own-read access
+        is restricted to the verified phone of the current user.'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Resource ID
+        in: path
+        name: load
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Load'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: load
+      tags:
+      - Loading
+    patch:
+      consumes:
+      - application/json
+      description: 'Required permission: loads.revise'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Resource ID
+        in: path
+        name: load
+        required: true
+        type: integer
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.ReviseLoadInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Visit'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: revise
+      tags:
+      - Loading
+  /api/v1/visits/{id}/revisions:
+    get:
+      description: 'Required permission: audit.read'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - default: 1
+        description: Page number
+        in: query
+        maximum: 1000000
+        minimum: 1
+        name: page
+        type: integer
+      - default: 50
+        description: Records per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: per_page
+        type: integer
+      - default: id
+        description: Allowed sort field; ID is the stable tie-breaker
+        enum:
+        - id
+        - created_at
+        - old_qty
+        - new_qty
+        in: query
+        name: sort_by
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      - description: Literal case-insensitive search; max 100 bytes
+        in: query
+        name: q
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/internal_modules_visits.LoadRevision'
+                  type: array
+                links:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.PageLinks'
+                meta:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.Pagination'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: revisions
+      tags:
+      - Audit
+  /api/v1/visits/{id}/start:
+    post:
+      description: 'Required permission: loads.start'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Visit'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: start
+      tags:
+      - Visits
+  /api/v1/visits/{id}/weigh:
+    post:
+      consumes:
+      - application/json
+      description: 'Required permission: weighings.create'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.WeighInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: URI of the created resource
+              type: string
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Weighing'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: weigh
+      tags:
+      - Weighing
+  /api/v1/visits/{id}/weighing:
+    get:
+      description: 'Required permission: visits.read or visits.read.own Own-read access
+        is restricted to the verified phone of the current user.'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Weighing'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: weighing
+      tags:
+      - Weighing
+  /healthz:
+    get:
+      description: Public endpoint.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_httpapi.HealthData'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      summary: health
+      tags:
+      - System
+securityDefinitions:
+  BearerAuth:
+    description: Enter Bearer followed by the JWT from the login response.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

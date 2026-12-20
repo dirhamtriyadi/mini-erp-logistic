@@ -1,0 +1,44 @@
+# Disposable integration stack; never point this file at production data.
+name: mini-erp-smoke
+x-env: &env
+  DATABASE_URL: postgres://postgres:smoke-only-password@db:5432/logistics?sslmode=disable
+  JWT_SECRET: smoke-only-jwt-secret-at-least-32-characters
+  APP_ENV: test
+  OTP_PROVIDER: console
+  WEB_ORIGIN: http://localhost:3000
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: smoke-only-password
+      POSTGRES_DB: logistics
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U postgres -d logistics"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  migrate:
+    image: mini-erp-api:local
+    environment: *env
+    command: [migrate]
+    depends_on:
+      db: { condition: service_healthy }
+  seed:
+    image: mini-erp-api:local
+    environment: *env
+    command: [seed]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  api:
+    image: mini-erp-api:local
+    environment: *env
+    depends_on:
+      seed: { condition: service_completed_successfully }
+  web:
+    image: mini-erp-web:local
+    environment:
+      API_INTERNAL_URL: http://api:8080
+    ports: ["127.0.0.1::3000"]
+    depends_on:
+      api: { condition: service_healthy }
