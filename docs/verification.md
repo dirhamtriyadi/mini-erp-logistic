@@ -100,3 +100,11 @@ Gateway Caddy development mempertahankan port web 3001 dan API 8081 pada overrid
 `go build`, `go vet`, kompilasi paket pengujian HTTP API tanpa eksekusi, TypeScript, ESLint, dan build frontend lulus. Konfigurasi Compose serta Caddy development valid. Pengujian batas IP tepercaya disiapkan di `proxies_test.go`; pengujian perilaku browser/perangkat/emulator tetap ditunda.
 
 Konfigurasi Caddy production juga valid. Gateway development sudah aktif; backend healthy. Pemeriksaan ketersediaan web `127.0.0.1:3001/`, API `127.0.0.1:8081/healthz`, dan API melalui gateway web `127.0.0.1:3001/healthz` semuanya HTTP 200. IP gateway dan backend ditetapkan terpisah agar tidak bentrok saat alokasi jaringan Docker. IP dari Android/LAN belum diuji pada perangkat.
+
+## Perbaikan kegagalan CI — 20 Desember 2026
+
+Setup Android sekarang menetapkan paket `platform-tools platforms;android-36 build-tools;36.0.0` secara eksplisit; tidak memakai default action yang mencoba memasang paket lama `tools`.
+
+Kegagalan backend direproduksi pada PostgreSQL 17 sementara: `TestTrashLifecyclePostgres` salah memetakan JSON `has_next` ke struct test tanpa tag JSON. Test sekarang memakai `httpx.Pagination`, memeriksa error decode, dan mencetak metadata bila assertion gagal. Kontrak API tidak berubah.
+
+Seluruh `go test -race ./...` lulus setelah perbaikan, termasuk HTTP API. Database development tidak digunakan untuk pengujian, dan container PostgreSQL sementara telah dihentikan/dihapus otomatis. Task Android `testDebugUnitTest lintDebug assembleDebug` selesai sukses; unit-test Android berstatus NO-SOURCE karena belum ada file unit test. Tidak ada emulator yang dijalankan. Keberhasilan lokal belum menggantikan hasil workflow GitHub yang dijalankan ulang setelah push.

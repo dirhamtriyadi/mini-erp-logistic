@@ -11,6 +11,7 @@ import (
 	"mini-erp/backend/internal/modules/catalog"
 	"mini-erp/backend/internal/modules/identity"
 	"mini-erp/backend/internal/modules/visits"
+	"mini-erp/backend/internal/platform/httpx"
 )
 
 // PostgreSQL integration coverage; run only against the isolated test database.
@@ -25,14 +26,13 @@ func TestTrashLifecyclePostgres(t *testing.T) {
 	c.request("GET", fmtPath("/items/%d", first.ID), admin, nil, 404)
 	var page struct {
 		Data []struct{ ID uint }
-		Meta struct {
-			Total   int64
-			HasNext bool
-		}
+		Meta httpx.Pagination
 	}
-	json.Unmarshal(c.request("GET", "/admin/trash/items?per_page=1&sort_by=id&order=asc", admin, nil, 200), &page)
+	if err := json.Unmarshal(c.request("GET", "/admin/trash/items?per_page=1&sort_by=id&order=asc", admin, nil, 200), &page); err != nil {
+		t.Fatal(err)
+	}
 	if len(page.Data) != 1 || page.Meta.Total != 2 || !page.Meta.HasNext {
-		t.Fatal("trash pagination incorrect")
+		t.Fatalf("trash pagination incorrect: rows=%d meta=%+v", len(page.Data), page.Meta)
 	}
 	c.request("POST", "/admin/trash/items/restore", admin, gin.H{"ids": []uint{first.ID, 99999999}}, 409)
 	c.request("GET", fmtPath("/items/%d", first.ID), admin, nil, 404) // atomic failure
