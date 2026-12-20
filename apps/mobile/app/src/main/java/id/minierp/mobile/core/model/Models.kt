@@ -25,7 +25,7 @@ data class ActiveVisitSummary(val id: String, val queue_number: String, val stat
 data class VehicleLookup(val vehicle: VehicleIdentity, val active_visit: ActiveVisitSummary?, val last_visit_id: String)
 data class GateEntry(val user_name: String, val created_at: String)
 data class LoadReturn(val load_id: Long, val qty: Double)
-data class Cancellation(val reason: String, val requester_name: String, val created_at: String, val empty_confirmed_at: String?, val empty_confirmer_name: String, val empty_note: String, val approved_at: String?, val approver_name: String, val approval_note: String, val waive_weighing: Boolean, val weighed_at: String?, val empty_weight: Double?, val weigher_name: String, val returns: List<LoadReturn>?)
+data class Cancellation(val reason: String, val requester_name: String, val created_at: String, val empty_confirmed_at: String?, val empty_confirmer_name: String, val empty_note: String, val approved_at: String?, val approver_name: String, val approval_note: String, val waive_weighing: Boolean, val weighed_at: String?, val empty_weight: Double?, val weigher_name: String, val returns: List<LoadReturn>?, val cancelled_at: String? = null, val canceller_name: String = "")
 
 data class Load(val id: Long, val item: Item, val qty: Double, val unit: String)
 
@@ -83,6 +83,6 @@ data class ApiResponse<T>(
 
 fun Visit.canExit(): Boolean {
     val c = cancellation
-    if (status == "cancelled_waiting_exit") return c?.approved_at != null && c.empty_confirmed_at != null && (c.weighed_at != null || (c.waive_weighing && !cancellation_weighing_required))
+    if (status == "cancelled_waiting_exit") return c?.cancelled_at != null && c.empty_confirmed_at != null && (c.weighed_at != null || (c.waive_weighing && !cancellation_weighing_required))
     return status in listOf("weighed", "waiting_exit") && weighing != null && !loads.isNullOrEmpty()
 }

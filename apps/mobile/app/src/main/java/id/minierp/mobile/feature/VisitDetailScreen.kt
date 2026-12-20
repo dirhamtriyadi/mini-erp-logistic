@@ -94,7 +94,7 @@ private fun GateSection(vm: OperationsViewModel, state: OperationsState, visit: 
         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(if (ready || exited) Icons.Outlined.VerifiedUser else Icons.Outlined.ErrorOutline, null, Modifier.size(32.dp))
             Text(if (ready) "IZIN KELUAR" else if (exited) "SUDAH KELUAR" else "BELUM BOLEH KELUAR", style = MaterialTheme.typography.titleLarge)
-            Text(if (visit.cancellation != null) (if (ready) "Pembatalan disetujui. Kendaraan boleh keluar tanpa muatan." else if (exited) "Kendaraan batal sudah keluar." else "Selesaikan pemeriksaan kosong, persetujuan, dan syarat timbang pembatalan.") else if (ready) "Registrasi, muatan, dan timbang sudah lengkap." else if (exited) "Kendaraan sudah tercatat keluar dari area." else "Selesaikan proses muat dan timbang sebelum kendaraan keluar.", style = MaterialTheme.typography.bodyMedium)
+            Text(if (visit.cancellation != null) (if (ready) "Pembatalan tercatat. Kendaraan boleh keluar tanpa muatan." else if (exited) "Kendaraan batal sudah keluar." else "Selesaikan pembatalan dan syarat timbang sebelum kendaraan keluar.") else if (ready) "Registrasi, muatan, dan timbang sudah lengkap." else if (exited) "Kendaraan sudah tercatat keluar dari area." else "Selesaikan proses muat dan timbang sebelum kendaraan keluar.", style = MaterialTheme.typography.bodyMedium)
         }
     }
     var confirm by remember { mutableStateOf(false) }

@@ -408,17 +408,6 @@ definitions:
     - item_id
     - qty
     type: object
-  internal_modules_visits.ApproveInput:
-    properties:
-      note:
-        maxLength: 500
-        minLength: 3
-        type: string
-      waive_weighing:
-        type: boolean
-    required:
-    - note
-    type: object
   internal_modules_visits.Audit:
     properties:
       action:
@@ -434,10 +423,19 @@ definitions:
     type: object
   internal_modules_visits.CancelInput:
     properties:
+      empty_confirmed:
+        type: boolean
       reason:
         maxLength: 500
         minLength: 3
         type: string
+      returns:
+        items:
+          $ref: '#/definitions/internal_modules_visits.ReturnInput'
+        maxItems: 1000
+        type: array
+      waive_weighing:
+        type: boolean
     required:
     - reason
     type: object
@@ -450,6 +448,12 @@ definitions:
       approved_by:
         type: integer
       approver_name:
+        type: string
+      cancelled_at:
+        type: string
+      cancelled_by:
+        type: integer
+      canceller_name:
         type: string
       created_at:
         type: string
@@ -487,22 +491,6 @@ definitions:
         type: integer
       weigher_name:
         type: string
-    type: object
-  internal_modules_visits.EmptyInput:
-    properties:
-      empty_confirmed:
-        type: boolean
-      note:
-        maxLength: 500
-        minLength: 3
-        type: string
-      returns:
-        items:
-          $ref: '#/definitions/internal_modules_visits.ReturnInput'
-        maxItems: 1000
-        type: array
-    required:
-    - note
     type: object
   internal_modules_visits.EmptyWeighInput:
     properties:
@@ -4306,13 +4294,17 @@ paths:
     post:
       consumes:
       - application/json
+      description: Requires visits.cancel.request. Confirm physical empty vehicle
+        and return all recorded loads in one transaction. Optional weighing waiver
+        requires visits.cancel.waive_weighing and server policy.
       parameters:
       - description: Visit ID
         in: path
         name: id
         required: true
         type: string
-      - description: Cancellation reason
+      - description: Reason, physical empty confirmation, full load returns, optional
+          weighing waiver
         in: body
         name: body
         required: true
@@ -4360,43 +4352,20 @@ paths:
             $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
       security:
       - BearerAuth: []
-      summary: Request load cancellation and freeze normal load operations
+      summary: Cancel loading immediately by guard decision, without approval
       tags:
       - Cancellation
   /api/v1/visits/{id}/cancellation/approve:
     post:
-      consumes:
-      - application/json
-      description: Weighing waiver additionally requires visits.cancel.waive_weighing
-        and CANCEL_REQUIRE_WEIGHING=false. Approval does not record physical exit.
       parameters:
       - description: Visit ID
         in: path
         name: id
         required: true
         type: string
-      - description: Approval note and optional weighing waiver
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/internal_modules_visits.ApproveInput'
       produces:
       - application/json
       responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-            - properties:
-                data:
-                  $ref: '#/definitions/internal_modules_visits.Visit'
-              type: object
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
         "401":
           description: Unauthorized
           schema:
@@ -4405,61 +4374,28 @@ paths:
           description: Forbidden
           schema:
             $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "409":
-          description: Conflict
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "422":
-          description: Unprocessable Entity
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "500":
-          description: Internal Server Error
+        "410":
+          description: Gone
           schema:
             $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
       security:
       - BearerAuth: []
-      summary: Approve cancellation after empty confirmation
+      summary: Retired approval endpoint; cancellations no longer require approval
       tags:
       - Cancellation
   /api/v1/visits/{id}/cancellation/confirm-empty:
     post:
-      consumes:
-      - application/json
-      description: Requires visits.cancel.confirm_empty. All recorded loads must be
-        returned in full; their quantities are never erased.
+      description: Use POST cancellation with empty_confirmed and full returns. This
+        endpoint no longer mutates data.
       parameters:
       - description: Visit ID
         in: path
         name: id
         required: true
         type: string
-      - description: Confirmation, note and exact quantities for every load
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/internal_modules_visits.EmptyInput'
       produces:
       - application/json
       responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-            - properties:
-                data:
-                  $ref: '#/definitions/internal_modules_visits.Visit'
-              type: object
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
         "401":
           description: Unauthorized
           schema:
@@ -4468,25 +4404,13 @@ paths:
           description: Forbidden
           schema:
             $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "409":
-          description: Conflict
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "422":
-          description: Unprocessable Entity
-          schema:
-            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-        "500":
-          description: Internal Server Error
+        "410":
+          description: Gone
           schema:
             $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
       security:
       - BearerAuth: []
-      summary: Confirm physical empty vehicle and record full load returns
+      summary: Retired separate empty-confirmation step
       tags:
       - Cancellation
   /api/v1/visits/{id}/cancellation/weigh:

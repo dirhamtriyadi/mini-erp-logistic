@@ -16,7 +16,7 @@ func RoleSeeder(db *gorm.DB) error {
 		{"admin", []string{"vehicles.read", "vehicles.manage", "gate_in.create", "users.reset_password", "trash.read", "trash.restore", "trash.purge", "whatsapp.manage", "dashboard.read", "reports.export", "items.read", "items.manage", "expeditions.read", "expeditions.manage", "visits.read", "loads.start", "loads.add", "loads.revise", "loads.complete", "weighings.create", "gate_out.create", "audit.read", "access.manage"}},
 		{"gudang", []string{"vehicles.read", "items.read", "expeditions.read", "visits.read", "loads.start", "loads.add", "loads.revise", "loads.complete"}},
 		{"timbang", []string{"vehicles.read", "items.read", "expeditions.read", "visits.read", "weighings.create"}},
-		{"satpam", []string{"vehicles.read", "vehicles.manage", "gate_in.create", "visits.cancel.request", "visits.cancel.confirm_empty", "visits.cancel.approve", "visits.cancel.waive_weighing", "items.read", "expeditions.read", "visits.read", "gate_out.create"}},
+		{"satpam", []string{"vehicles.read", "vehicles.manage", "gate_in.create", "visits.cancel.request", "visits.cancel.waive_weighing", "items.read", "expeditions.read", "visits.read", "gate_out.create"}},
 		{"driver", []string{"items.read", "expeditions.read", "visits.read.own", "visits.create"}},
 	}
 	for _, entry := range defaults {

@@ -115,13 +115,14 @@ func (a API) gateEntry(c *gin.Context) {
 }
 
 // requestCancellation godoc
-// @Summary Request load cancellation and freeze normal load operations
+// @Summary Cancel loading immediately by guard decision, without approval
+// @Description Requires visits.cancel.request. Confirm physical empty vehicle and return all recorded loads in one transaction. Optional weighing waiver requires visits.cancel.waive_weighing and server policy.
 // @Tags Cancellation
 // @Security BearerAuth
 // @Accept json
 // @Produce json
 // @Param id path string true "Visit ID"
-// @Param body body CancelInput true "Cancellation reason"
+// @Param body body CancelInput true "Reason, physical empty confirmation, full load returns, optional weighing waiver"
 // @Success 200 {object} response.Envelope{data=Visit}
 // @Failure 400,401,403,404,409,422,500 {object} response.Envelope
 // @Router /api/v1/visits/{id}/cancellation [post]
@@ -130,51 +131,36 @@ func (a API) requestCancellation(c *gin.Context) {
 	if !a.Bind(c, &in) {
 		return
 	}
-	a.mutation(c, a.Visits.RequestCancellation(c.Param("id"), identity.Current(c).UserID, in))
-}
-
-// confirmEmpty godoc
-// @Summary Confirm physical empty vehicle and record full load returns
-// @Description Requires visits.cancel.confirm_empty. All recorded loads must be returned in full; their quantities are never erased.
-// @Tags Cancellation
-// @Security BearerAuth
-// @Accept json
-// @Produce json
-// @Param id path string true "Visit ID"
-// @Param body body EmptyInput true "Confirmation, note and exact quantities for every load"
-// @Success 200 {object} response.Envelope{data=Visit}
-// @Failure 400,401,403,404,409,422,500 {object} response.Envelope
-// @Router /api/v1/visits/{id}/cancellation/confirm-empty [post]
-func (a API) confirmEmpty(c *gin.Context) {
-	var in EmptyInput
-	if !a.Bind(c, &in) {
-		return
-	}
-	a.mutation(c, a.Visits.ConfirmEmpty(c.Param("id"), identity.Current(c).UserID, in))
-}
-
-// approveCancellation godoc
-// @Summary Approve cancellation after empty confirmation
-// @Description Weighing waiver additionally requires visits.cancel.waive_weighing and CANCEL_REQUIRE_WEIGHING=false. Approval does not record physical exit.
-// @Tags Cancellation
-// @Security BearerAuth
-// @Accept json
-// @Produce json
-// @Param id path string true "Visit ID"
-// @Param body body ApproveInput true "Approval note and optional weighing waiver"
-// @Success 200 {object} response.Envelope{data=Visit}
-// @Failure 400,401,403,404,409,422,500 {object} response.Envelope
-// @Router /api/v1/visits/{id}/cancellation/approve [post]
-func (a API) approveCancellation(c *gin.Context) {
-	var in ApproveInput
-	if !a.Bind(c, &in) {
-		return
-	}
 	if in.WaiveWeighing && !identity.Current(c).Can("visits.cancel.waive_weighing") {
 		response.Error(c, 403, "Tidak memiliki izin pengecualian timbang", nil)
 		return
 	}
-	a.mutation(c, a.Visits.ApproveCancellation(c.Param("id"), identity.Current(c).UserID, in))
+	a.mutation(c, a.Visits.Cancel(c.Param("id"), identity.Current(c).UserID, in))
+}
+
+// confirmEmpty godoc
+// @Summary Retired separate empty-confirmation step
+// @Description Use POST cancellation with empty_confirmed and full returns. This endpoint no longer mutates data.
+// @Tags Cancellation
+// @Security BearerAuth
+// @Produce json
+// @Param id path string true "Visit ID"
+// @Failure 401,403,410 {object} response.Envelope
+// @Router /api/v1/visits/{id}/cancellation/confirm-empty [post]
+func (a API) confirmEmpty(c *gin.Context) {
+	response.Error(c, 410, "Pemeriksaan kosong dicatat langsung saat Batalkan muat. Perbarui aplikasi.", nil)
+}
+
+// approveCancellation godoc
+// @Summary Retired approval endpoint; cancellations no longer require approval
+// @Tags Cancellation
+// @Security BearerAuth
+// @Produce json
+// @Param id path string true "Visit ID"
+// @Failure 401,403,410 {object} response.Envelope
+// @Router /api/v1/visits/{id}/cancellation/approve [post]
+func (a API) approveCancellation(c *gin.Context) {
+	response.Error(c, 410, "Pembatalan oleh satpam langsung berlaku tanpa persetujuan. Perbarui aplikasi.", nil)
 }
 
 // weighCancelled godoc

@@ -9,6 +9,7 @@ import (
 	"mini-erp/backend/internal/modules/visits"
 	"sync"
 	"testing"
+	"time"
 )
 
 func TestPermanentVehicleCancellationPostgres(t *testing.T) {
@@ -77,19 +78,30 @@ func TestPermanentVehicleCancellationPostgres(t *testing.T) {
 	c.request("POST", path+"/start", admin, gin.H{}, 200)
 	var load visits.Load
 	json.Unmarshal(c.request("POST", path+"/loads", admin, gin.H{"item_id": item.ID, "qty": 100}, 201), &load)
-	c.request("POST", path+"/cancellation", guard, gin.H{"reason": "Pesanan tidak jadi"}, 200)
+	c.request("POST", path+"/cancellation", guard, gin.H{"reason": "Pesanan tidak jadi"}, 422)
+	c.request("POST", path+"/cancellation", guard, gin.H{"reason": "Tidak lengkap", "empty_confirmed": true}, 422)
+	c.request("POST", path+"/cancellation", guard, gin.H{"reason": "Kurang jumlah", "empty_confirmed": true, "returns": []gin.H{{"load_id": load.ID, "qty": 99}}}, 422)
+	var unchanged visits.Visit
+	db.First(&unchanged, "id = ?", first.ID)
+	db.Model(&visits.Cancellation{}).Count(&count)
+	if unchanged.Status != visits.Loading || count != 0 {
+		t.Fatal("invalid cancellation changed transaction")
+	}
+	cancelBody := gin.H{"reason": "Pesanan tidak jadi", "empty_confirmed": true, "returns": []gin.H{{"load_id": load.ID, "qty": 100}}, "waive_weighing": true}
+	c.request("POST", path+"/cancellation", guard, cancelBody, 422)
+	cancelBody["waive_weighing"] = false
+	var cancelled visits.Visit
+	json.Unmarshal(c.request("POST", path+"/cancellation", guard, cancelBody, 200), &cancelled)
+	if cancelled.Status != visits.CancelWaitingExit || cancelled.Cancellation == nil || cancelled.Cancellation.CancelledAt == nil || cancelled.Cancellation.ApprovedAt != nil {
+		t.Fatal("cancellation must be final without approval")
+	}
+	c.request("POST", path+"/cancellation", guard, cancelBody, 409)
+	c.request("POST", path+"/cancellation/confirm-empty", guard, gin.H{}, 410)
+	c.request("POST", path+"/cancellation/approve", guard, gin.H{}, 410)
 	c.request("POST", path+"/loads", admin, gin.H{"item_id": item.ID, "qty": 1}, 409)
 	c.request("PATCH", fmt.Sprintf("%s/loads/%d", path, load.ID), admin, gin.H{"qty": 1, "reason": "Hapus jejak"}, 409)
 	c.request("POST", path+"/complete", admin, gin.H{}, 409)
-	c.request("POST", path+"/exit", admin, gin.H{}, 409)
-	c.request("POST", path+"/cancellation/approve", guard, gin.H{"note": "Belum diperiksa"}, 409)
-	c.request("POST", path+"/cancellation/weigh", admin, gin.H{"weight": 4000}, 409)
-	c.request("POST", path+"/cancellation/confirm-empty", guard, gin.H{"note": "Tidak lengkap", "empty_confirmed": true, "returns": []gin.H{}}, 422)
-	c.request("POST", path+"/cancellation/confirm-empty", guard, gin.H{"note": "Kurang jumlah", "empty_confirmed": true, "returns": []gin.H{{"load_id": load.ID, "qty": 99}}}, 422)
-	c.request("POST", path+"/cancellation/confirm-empty", guard, gin.H{"note": "Semua dikembalikan", "empty_confirmed": true, "returns": []gin.H{{"load_id": load.ID, "qty": 100}}}, 200)
-	c.request("POST", path+"/cancellation/approve", guard, gin.H{"note": "Tidak boleh waiver", "waive_weighing": true}, 422)
-	c.request("POST", path+"/cancellation/approve", guard, gin.H{"note": "Pembatalan disetujui"}, 200)
-	c.request("POST", path+"/exit", admin, gin.H{}, 409)
+	c.request("POST", path+"/exit", guard, gin.H{}, 409)
 	json.Unmarshal(c.request("POST", "/vehicles/"+vehicle.QRCode+"/entry", admin, body, 200), &again)
 	if again.ID != first.ID {
 		t.Fatal("cancelled pending exit lost active visit")
@@ -97,7 +109,7 @@ func TestPermanentVehicleCancellationPostgres(t *testing.T) {
 	c.request("POST", path+"/cancellation/weigh", admin, gin.H{"weight": 4000.125}, 200)
 	var closed visits.Visit
 	json.Unmarshal(c.request("POST", path+"/exit", admin, gin.H{}, 200), &closed)
-	if closed.Outcome != "cancelled" || closed.GateOut.Mode != "cancelled" || closed.Loads[0].Qty != 100 || len(closed.Cancellation.Returns) != 1 || closed.Cancellation.Returns[0].Qty != 100 || closed.Cancellation.RequestedBy != guardUser.ID || closed.Cancellation.ApprovedBy == nil || *closed.Cancellation.ApprovedBy != guardUser.ID {
+	if closed.Outcome != "cancelled" || closed.GateOut.Mode != "cancelled" || closed.Loads[0].Qty != 100 || len(closed.Cancellation.Returns) != 1 || closed.Cancellation.Returns[0].Qty != 100 || closed.Cancellation.RequestedBy != guardUser.ID || closed.Cancellation.CancelledBy == nil || *closed.Cancellation.CancelledBy != guardUser.ID {
 		t.Fatalf("cancellation did not preserve loads: %+v", closed)
 	}
 	c.request("POST", path+"/exit", admin, gin.H{}, 409)
@@ -120,7 +132,7 @@ func TestPermanentVehicleCancellationPostgres(t *testing.T) {
 	}
 	// Permission checks apply to direct grants as well as roles.
 	var approve identity.Permission
-	db.First(&approve, "key = ?", "visits.cancel.approve")
+	db.First(&approve, "key = ?", "visits.cancel.request")
 	restricted := identity.User{Name: "Approver", Username: "approver", PasswordHash: "unused", Active: true, Permissions: []identity.Permission{approve}}
 	if err := db.Create(&restricted).Error; err != nil {
 		t.Fatal(err)
@@ -130,12 +142,9 @@ func TestPermanentVehicleCancellationPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	p2 := "/visits/" + second.ID
-	c.request("POST", p2+"/cancellation", token, gin.H{"reason": "Forbidden"}, 403)
-	c.request("POST", p2+"/cancellation", guard, gin.H{"reason": "Tidak jadi sebelum muat"}, 200)
-	c.request("POST", p2+"/cancellation/confirm-empty", guard, gin.H{"note": "Diperiksa kosong", "empty_confirmed": true}, 200)
 	t.Setenv("CANCEL_REQUIRE_WEIGHING", "false")
-	c.request("POST", p2+"/cancellation/approve", token, gin.H{"note": "Tidak punya permission waiver", "waive_weighing": true}, 403)
-	c.request("POST", p2+"/cancellation/approve", guard, gin.H{"note": "Kendaraan kosong tanpa timbang sesuai kebijakan", "waive_weighing": true}, 200)
+	c.request("POST", p2+"/cancellation", token, gin.H{"reason": "Tanpa izin pengecualian", "empty_confirmed": true, "waive_weighing": true}, 403)
+	c.request("POST", p2+"/cancellation", guard, gin.H{"reason": "Kosong tanpa timbang sesuai kebijakan", "empty_confirmed": true, "waive_weighing": true}, 200)
 	// Revoking server waiver before exit takes effect immediately.
 	t.Setenv("CANCEL_REQUIRE_WEIGHING", "true")
 	c.request("POST", p2+"/exit", admin, gin.H{}, 409)
@@ -198,7 +207,7 @@ func TestConcurrentVehicleEntryPostgres(t *testing.T) {
 		t.Fatalf("created %d visits", created)
 	}
 	t.Setenv("CANCEL_REQUIRE_WEIGHING", "true")
-	for _, err := range []error{svc.RequestCancellation(id, guard.ID, visits.CancelInput{Reason: "Batal transaksi"}), svc.ConfirmEmpty(id, guard.ID, visits.EmptyInput{Note: "Diperiksa kosong", EmptyConfirmed: true}), svc.ApproveCancellation(id, guard.ID, visits.ApproveInput{Note: "Disetujui"}), svc.WeighCancelled(id, guard.ID, 4000)} {
+	for _, err := range []error{svc.Cancel(id, guard.ID, visits.CancelInput{Reason: "Batal transaksi", EmptyConfirmed: true}), svc.WeighCancelled(id, guard.ID, 4000)} {
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -218,5 +227,69 @@ func TestConcurrentVehicleEntryPostgres(t *testing.T) {
 	}
 	if success != 1 {
 		t.Fatal("duplicate cancelled gate out")
+	}
+}
+
+func TestLegacyPendingCancellationFinishesWithoutDuplicatingReturns(t *testing.T) {
+	for _, confirmed := range []bool{false, true} {
+		t.Run(fmt.Sprint(confirmed), func(t *testing.T) {
+			db, _, _, _ := setup(t)
+			var user identity.User
+			if err := db.First(&user, "username = ?", "admin").Error; err != nil {
+				t.Fatal(err)
+			}
+			expedition := catalog.Expedition{Name: "Legacy"}
+			item := catalog.Item{Code: "OLD", Name: "Barang", Unit: "PCS", Active: true}
+			for _, row := range []any{&expedition, &item} {
+				if err := db.Create(row).Error; err != nil {
+					t.Fatal(err)
+				}
+			}
+			vehicle := visits.Vehicle{Plate: "B100OLD", DriverName: "Supir", Phone: "+628123456789", ExpeditionID: &expedition.ID}
+			if err := db.Create(&vehicle).Error; err != nil {
+				t.Fatal(err)
+			}
+			svc := visits.Visits{DB: db}
+			visit, _, err := svc.Enter(vehicle.QRCode, visits.EntryInput{DriverName: vehicle.DriverName, Phone: vehicle.Phone, ExpeditionID: expedition.ID}, user.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			load := visits.Load{VisitID: visit.ID, ItemID: item.ID, Qty: 10, Unit: "PCS"}
+			if err = db.Create(&load).Error; err != nil {
+				t.Fatal(err)
+			}
+			old := visits.Cancellation{VisitID: visit.ID, Reason: "Permintaan lama", FromStatus: visits.Loading, RequestedBy: user.ID, RequesterName: "Nama historis"}
+			if confirmed {
+				now := time.Now().Add(-time.Hour)
+				old.EmptyConfirmedAt = &now
+				old.EmptyConfirmedBy = &user.ID
+				old.EmptyConfirmerName = "Pemeriksa lama"
+			}
+			if err = db.Create(&old).Error; err != nil {
+				t.Fatal(err)
+			}
+			if confirmed {
+				if err = db.Create(&visits.LoadReturn{CancellationID: old.ID, LoadID: load.ID, Qty: 10, UserID: user.ID}).Error; err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err = db.Model(&visit).Update("status", visits.CancelRequested).Error; err != nil {
+				t.Fatal(err)
+			}
+			if err = svc.Cancel(visit.ID, user.ID, visits.CancelInput{Reason: "Keputusan satpam", EmptyConfirmed: true, Returns: []visits.ReturnInput{{LoadID: load.ID, Qty: 10}}}); err != nil {
+				t.Fatal(err)
+			}
+			got, err := svc.Get(visit.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			c := got.Cancellation
+			if got.Status != visits.CancelWaitingExit || c.CancelledAt == nil || c.ApprovedAt != nil || c.RequesterName != "Nama historis" || len(c.Returns) != 1 || c.Returns[0].Qty != 10 {
+				t.Fatalf("legacy cancellation corrupted: %+v", c)
+			}
+			if confirmed && c.EmptyConfirmerName != "Pemeriksa lama" {
+				t.Fatal("historical inspection overwritten")
+			}
+		})
 	}
 }

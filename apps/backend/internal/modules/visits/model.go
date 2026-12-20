@@ -116,6 +116,9 @@ type GateEntry struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 type Cancellation struct {
+	CancelledBy        *uint        `json:"cancelled_by"`
+	CancellerName      string       `json:"canceller_name"`
+	CancelledAt        *time.Time   `json:"cancelled_at"`
 	ID                 uint         `json:"id"`
 	VisitID            string       `json:"visit_id" gorm:"type:uuid"`
 	Reason             string       `json:"reason"`

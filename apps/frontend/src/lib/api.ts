@@ -146,6 +146,8 @@ export type VehicleLookup = {
   last_visit_id: string;
 };
 export type Cancellation = {
+  cancelled_at?: string;
+  canceller_name: string;
   reason: string;
   requester_name: string;
   created_at: string;
@@ -170,7 +172,7 @@ export function canExit(visit: Visit) {
   if (visit.status === "cancelled_waiting_exit") {
     const c = visit.cancellation;
     return !!(
-      c?.approved_at &&
+      c?.cancelled_at &&
       c.empty_confirmed_at &&
       (c.weighed_at ||
         (c.waive_weighing && visit.cancellation_weighing_required === false))

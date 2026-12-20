@@ -61,7 +61,7 @@ Migrasi `006_visit_stages.sql` menambah registered/waiting_exit; kunjungan lama 
 
 Implementasi fitur tidak otomatis mengaktifkan layanan eksternal. Sebelum penggunaan produksi, isi domain/HTTPS, signing key Android, serta secret/variable GitHub deployment sesuai [deployment](deployment.md). Release APK unsigned dengan URL contoh bukan aplikasi yang siap dibagikan ke pengguna. Data master dan akun petugas juga harus diisi oleh pemilik operasional.
 
-Aplikasi memerlukan jaringan untuk transaksi; kamera QR menggunakan Google Play services. Tidak ada antrean write offline, integrasi mesin timbang serial/Bluetooth, atau pembukaan kembali muatan final. Pembatalan sekarang tersedia dengan pemeriksaan kosong dan persetujuan; lihat [QR tetap dan gate](permanent-qr-gate.md). Token native masih dalam memori sehingga login ulang diperlukan setelah proses aplikasi mati.
+Aplikasi memerlukan jaringan untuk transaksi; kamera QR menggunakan Google Play services. Tidak ada antrean write offline, integrasi mesin timbang serial/Bluetooth, atau pembukaan kembali muatan final. Pembatalan sekarang tersedia dengan keputusan langsung satpam dan pemeriksaan kosong, tanpa persetujuan lanjutan; lihat [QR tetap dan gate](permanent-qr-gate.md). Token native masih dalam memori sehingga login ulang diperlukan setelah proses aplikasi mati.
 
 Audit mencatat aktivitas yang mencapai backend dan perubahan database. Gangguan jaringan sebelum request sampai, aktivitas perangkat di luar aplikasi, dan administrator database dengan kuasa penuh tidak dapat dijamin tercatat oleh aplikasi. Rahasia/password/OTP tidak disimpan dalam log. Ukuran VPS adalah titik awal; kapasitas 100 kendaraan/hari dan 10 user bersamaan belum dibuktikan dengan load test.
 

@@ -5343,6 +5343,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "Requires visits.cancel.request. Confirm physical empty vehicle and return all recorded loads in one transaction. Optional weighing waiver requires visits.cancel.waive_weighing and server policy.",
                 "consumes": [
                     "application/json"
                 ],
@@ -5352,7 +5353,7 @@ const docTemplate = `{
                 "tags": [
                     "Cancellation"
                 ],
-                "summary": "Request load cancellation and freeze normal load operations",
+                "summary": "Cancel loading immediately by guard decision, without approval",
                 "parameters": [
                     {
                         "type": "string",
@@ -5362,7 +5363,7 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "Cancellation reason",
+                        "description": "Reason, physical empty confirmation, full load returns, optional weighing waiver",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -5442,17 +5443,13 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Weighing waiver additionally requires visits.cancel.waive_weighing and CANCEL_REQUIRE_WEIGHING=false. Approval does not record physical exit.",
-                "consumes": [
-                    "application/json"
-                ],
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "Cancellation"
                 ],
-                "summary": "Approve cancellation after empty confirmation",
+                "summary": "Retired approval endpoint; cancellations no longer require approval",
                 "parameters": [
                     {
                         "type": "string",
@@ -5460,42 +5457,9 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
-                    },
-                    {
-                        "description": "Approval note and optional weighing waiver",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_modules_visits.ApproveInput"
-                        }
                     }
                 ],
                 "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/internal_modules_visits.Visit"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
@@ -5508,26 +5472,8 @@ const docTemplate = `{
                             "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
                         }
                     },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "409": {
-                        "description": "Conflict",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "422": {
-                        "description": "Unprocessable Entity",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
+                    "410": {
+                        "description": "Gone",
                         "schema": {
                             "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
                         }
@@ -5542,17 +5488,14 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Requires visits.cancel.confirm_empty. All recorded loads must be returned in full; their quantities are never erased.",
-                "consumes": [
-                    "application/json"
-                ],
+                "description": "Use POST cancellation with empty_confirmed and full returns. This endpoint no longer mutates data.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "Cancellation"
                 ],
-                "summary": "Confirm physical empty vehicle and record full load returns",
+                "summary": "Retired separate empty-confirmation step",
                 "parameters": [
                     {
                         "type": "string",
@@ -5560,42 +5503,9 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
-                    },
-                    {
-                        "description": "Confirmation, note and exact quantities for every load",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_modules_visits.EmptyInput"
-                        }
                     }
                 ],
                 "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/internal_modules_visits.Visit"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
@@ -5608,26 +5518,8 @@ const docTemplate = `{
                             "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
                         }
                     },
-                    "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "409": {
-                        "description": "Conflict",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "422": {
-                        "description": "Unprocessable Entity",
-                        "schema": {
-                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
+                    "410": {
+                        "description": "Gone",
                         "schema": {
                             "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
                         }
@@ -7560,22 +7452,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_modules_visits.ApproveInput": {
-            "type": "object",
-            "required": [
-                "note"
-            ],
-            "properties": {
-                "note": {
-                    "type": "string",
-                    "maxLength": 500,
-                    "minLength": 3
-                },
-                "waive_weighing": {
-                    "type": "boolean"
-                }
-            }
-        },
         "internal_modules_visits.Audit": {
             "type": "object",
             "properties": {
@@ -7602,10 +7478,23 @@ const docTemplate = `{
                 "reason"
             ],
             "properties": {
+                "empty_confirmed": {
+                    "type": "boolean"
+                },
                 "reason": {
                     "type": "string",
                     "maxLength": 500,
                     "minLength": 3
+                },
+                "returns": {
+                    "type": "array",
+                    "maxItems": 1000,
+                    "items": {
+                        "$ref": "#/definitions/internal_modules_visits.ReturnInput"
+                    }
+                },
+                "waive_weighing": {
+                    "type": "boolean"
                 }
             }
         },
@@ -7622,6 +7511,15 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "approver_name": {
+                    "type": "string"
+                },
+                "cancelled_at": {
+                    "type": "string"
+                },
+                "cancelled_by": {
+                    "type": "integer"
+                },
+                "canceller_name": {
                     "type": "string"
                 },
                 "created_at": {
@@ -7677,29 +7575,6 @@ const docTemplate = `{
                 },
                 "weigher_name": {
                     "type": "string"
-                }
-            }
-        },
-        "internal_modules_visits.EmptyInput": {
-            "type": "object",
-            "required": [
-                "note"
-            ],
-            "properties": {
-                "empty_confirmed": {
-                    "type": "boolean"
-                },
-                "note": {
-                    "type": "string",
-                    "maxLength": 500,
-                    "minLength": 3
-                },
-                "returns": {
-                    "type": "array",
-                    "maxItems": 1000,
-                    "items": {
-                        "$ref": "#/definitions/internal_modules_visits.ReturnInput"
-                    }
                 }
             }
         },

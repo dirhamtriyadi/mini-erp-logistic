@@ -27,8 +27,8 @@ func RegisterRoutes(group *gin.RouterGroup, db *gorm.DB) {
 	group.GET("/vehicles/:vehicle", identity.RequireAny("vehicles.read", "vehicles.manage", "gate_in.create", "visits.read.own"), handle(db, API.vehicleLookup))
 	group.POST("/vehicles/:vehicle/entry", identity.RequireAny("gate_in.create"), handle(db, API.gateEntry))
 	group.POST("/visits/:id/cancellation", validID(), identity.RequireAny("visits.cancel.request"), handle(db, API.requestCancellation))
-	group.POST("/visits/:id/cancellation/confirm-empty", validID(), identity.RequireAny("visits.cancel.confirm_empty"), handle(db, API.confirmEmpty))
-	group.POST("/visits/:id/cancellation/approve", validID(), identity.RequireAny("visits.cancel.approve"), handle(db, API.approveCancellation))
+	group.POST("/visits/:id/cancellation/confirm-empty", validID(), identity.RequireAny("visits.cancel.request"), handle(db, API.confirmEmpty))
+	group.POST("/visits/:id/cancellation/approve", validID(), identity.RequireAny("visits.cancel.request"), handle(db, API.approveCancellation))
 	group.POST("/visits/:id/cancellation/weigh", validID(), identity.RequireAny("weighings.create"), handle(db, API.weighCancelled))
 
 	group.GET("/visits", identity.RequireAny("visits.read", "visits.read.own"), handle(db, API.list))

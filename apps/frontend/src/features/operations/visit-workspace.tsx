@@ -391,7 +391,7 @@ export default function VisitWorkspace({
                 <p>
                   Keluar tanpa muatan ·{" "}
                   {ready
-                    ? "pemeriksaan, persetujuan, dan syarat timbang terpenuhi"
+                    ? "pembatalan dan syarat timbang terpenuhi"
                     : "selesaikan persyaratan pembatalan di atas"}
                 </p>
               ) : (

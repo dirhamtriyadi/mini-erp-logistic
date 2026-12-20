@@ -167,7 +167,7 @@ func TestVehicleIdentityUpgradeBackfillsWithoutInventingGateEntry(t *testing.T) 
 		t.Fatal("migration rerun changed QR")
 	}
 
-	for role, want := range map[string]int64{"admin": 0, "gudang": 0, "timbang": 0, "satpam": 4} {
+	for role, want := range map[string]int64{"admin": 0, "gudang": 0, "timbang": 0, "satpam": 2} {
 		var count int64
 		if err := db.Table("role_permissions rp").Joins("JOIN roles r ON r.id=rp.role_id").Joins("JOIN permissions p ON p.id=rp.permission_id").Where("r.name=? AND p.key LIKE 'visits.cancel.%'", role).Count(&count).Error; err != nil {
 			t.Fatal(err)
@@ -175,5 +175,55 @@ func TestVehicleIdentityUpgradeBackfillsWithoutInventingGateEntry(t *testing.T) 
 		if count != want {
 			t.Fatalf("upgraded role %s has %d cancellation grants, want %d", role, count, want)
 		}
+	}
+}
+
+func TestDirectCancellationUpgradePreservesLegacyDecision(t *testing.T) {
+	db := testutil.Database(t)
+	if err := db.Exec("CREATE TABLE schema_migrations(version TEXT PRIMARY KEY)").Error; err != nil {
+		t.Fatal(err)
+	}
+	entries, err := migrations.Files.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if entry.IsDir() || entry.Name() >= "012_direct_guard_cancellation.sql" {
+			continue
+		}
+		sql, err := migrations.Files.ReadFile(entry.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = db.Exec(string(sql)).Error; err != nil {
+			t.Fatal(err)
+		}
+		if err = db.Exec("INSERT INTO schema_migrations(version) VALUES (?)", entry.Name()).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err = db.Exec(`INSERT INTO users(id,name,username,password_hash) VALUES (100,'Satpam lama','legacy-guard','unchanged');
+ INSERT INTO expeditions(id,name) VALUES (100,'Legacy');
+ INSERT INTO vehicles(id,plate) VALUES (100,'B100OLD'),(101,'B101OLD');
+ INSERT INTO visits(id,vehicle_id,driver_name,phone,expedition_id,status) VALUES
+ ('00000000-0000-4000-8000-000000000010',100,'Supir','+6281234567890',100,'cancelled_waiting_exit'),
+ ('00000000-0000-4000-8000-000000000011',101,'Supir','+6281234567890',100,'cancel_requested');
+ INSERT INTO cancellations(visit_id,reason,from_status,requested_by,requester_name,approved_by,approver_name,approved_at) VALUES
+ ('00000000-0000-4000-8000-000000000010','Lama','queued',100,'Pengaju',100,'Satpam historis','2026-12-19T01:00:00Z'),
+ ('00000000-0000-4000-8000-000000000011','Tertunda','queued',100,'Pengaju',NULL,'',NULL);`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err = database.Migrate(db); err != nil {
+		t.Fatal(err)
+	}
+	var rows []visits.Cancellation
+	if err = db.Order("id").Find(&rows).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 2 || rows[0].CancelledBy == nil || *rows[0].CancelledBy != 100 || rows[0].CancellerName != "Satpam historis" || rows[0].CancelledAt == nil || !rows[0].CancelledAt.Equal(*rows[0].ApprovedAt) {
+		t.Fatal("historical cancellation decision lost")
+	}
+	if rows[1].CancelledAt != nil || rows[1].CancelledBy != nil {
+		t.Fatal("migration invented a pending decision")
 	}
 }

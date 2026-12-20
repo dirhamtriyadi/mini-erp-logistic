@@ -88,9 +88,9 @@ assert second["id"] != visit["id"] and second["vehicle"]["qr_code"] == vehicle["
 cancel_path = "/visits/" + second["id"]
 request(cancel_path + "/cancellation", {"reason": "Admin tidak membatalkan"}, admin, expected=403)
 request(cancel_path + "/cancellation", {"reason": "Gudang tidak membatalkan"}, staff["gudang"], expected=403)
-request(cancel_path + "/cancellation", {"reason": "Pesanan dibatalkan"}, staff["satpam"])
-request(cancel_path + "/cancellation/confirm-empty", {"note": "Kendaraan diperiksa kosong", "empty_confirmed": True, "returns": []}, staff["satpam"])
-request(cancel_path + "/cancellation/approve", {"note": "Pembatalan disetujui"}, staff["satpam"])
+cancel_decision = request(cancel_path + "/cancellation", {"reason": "Pesanan dibatalkan", "empty_confirmed": True, "returns": []}, staff["satpam"])
+assert cancel_decision["status"] == "cancelled_waiting_exit" and cancel_decision["cancellation"]["cancelled_at"] and not cancel_decision["cancellation"].get("approved_at")
+request(cancel_path + "/cancellation/approve", {}, staff["satpam"], expected=410)
 request(cancel_path + "/exit", {}, staff["satpam"], expected=409)
 request(cancel_path + "/cancellation/weigh", {"weight": 4000.125}, staff["timbang"])
 cancelled = request(cancel_path + "/exit", {}, staff["satpam"])

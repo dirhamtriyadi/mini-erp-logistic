@@ -23,11 +23,12 @@ type Revision = {
 };
 const labels = {
   ...statuses,
+  cancelled: "Batal muat oleh satpam",
   gate_in: "Kendaraan masuk",
   cancellation_requested: "Pembatalan diajukan",
   cancellation_empty_confirmed:
     "Kendaraan kosong dan pengembalian dikonfirmasi",
-  cancellation_approved: "Pembatalan disetujui",
+  cancellation_approved: "Persetujuan pembatalan (riwayat lama)",
   cancellation_empty_weighed: "Timbang kosong pembatalan",
   load_added: "Muatan ditambahkan",
   load_revised: "Qty muatan direvisi",

@@ -144,3 +144,10 @@ Migration 011 and fresh seed defaults give cancellation request, empty confirmat
 ## Readable license plates (2026-12-20)
 
 Web, Android, and Excel display standard plates as `AA-1234-BCD`. Vehicle identity remains canonical so existing QR codes and uniqueness are preserved. PostgreSQL race tests passed for separator-tolerant registration/search, duplicate rejection, and report output. Chromium fixture verification passed spaced input formatting on blur, canonical submit, registry/detail/action labels, and a narrow viewport. Frontend TypeScript/ESLint/build and Android lintDebug/assembleDebug/assembleRelease passed; APK version 0.2.1 (versionCode 3), no emulator.
+
+## Direct guard cancellation (2026-12-20)
+
+- One atomic guard decision records reason, physical-empty confirmation, complete load returns, cancellation actor/time, and `cancelled_waiting_exit`. No approval is required or created. Old separate confirmation/approval endpoints return 410. Physical gate-out and the configured empty-weighing policy remain separate.
+- PostgreSQL race suite passed for authorization, rejected partial returns without state changes, final cancellation without approval, duplicate rejection, legacy pending requests (with and without existing returns), and concurrent exit. Migration 012 tests preserve historical approved decisions and leave undecided legacy requests pending. Excel includes final cancellation actor/time/ID.
+- Frontend TypeScript/ESLint/build, Go vet, and formatting passed. Headless Chromium API-fixture check verified mandatory physical confirmation, exactly one cancellation request, final status, no approval button, retained weighing requirement, and a 390 px viewport without overflow or JavaScript errors.
+- Android lintDebug/assembleDebug/assembleRelease passed without emulator or device tests. APK 0.2.2 (versionCode 4), release origin https://logistics.triyadi.dev, remains unsigned for manual signing with the existing keystore.
