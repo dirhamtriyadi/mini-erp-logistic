@@ -434,8 +434,6 @@ definitions:
           $ref: '#/definitions/internal_modules_visits.ReturnInput'
         maxItems: 1000
         type: array
-      waive_weighing:
-        type: boolean
     required:
     - reason
     type: object
@@ -4295,16 +4293,15 @@ paths:
       consumes:
       - application/json
       description: Requires visits.cancel.request. Confirm physical empty vehicle
-        and return all recorded loads in one transaction. Optional weighing waiver
-        requires visits.cancel.waive_weighing and server policy.
+        and return all recorded loads in one transaction. The cancelled empty vehicle
+        may exit immediately; weighing is optional.
       parameters:
       - description: Visit ID
         in: path
         name: id
         required: true
         type: string
-      - description: Reason, physical empty confirmation, full load returns, optional
-          weighing waiver
+      - description: Reason, physical empty confirmation, full load returns
         in: body
         name: body
         required: true

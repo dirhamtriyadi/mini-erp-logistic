@@ -3,7 +3,6 @@ package visits
 import (
 	"gorm.io/gorm"
 	"mini-erp/backend/internal/modules/catalog"
-	"os"
 	"time"
 )
 
@@ -150,9 +149,9 @@ type LoadReturn struct {
 	CreatedAt      time.Time `json:"created_at"`
 }
 
-func CancellationRequiresWeighing() bool { return os.Getenv("CANCEL_REQUIRE_WEIGHING") != "false" }
 func (v *Visit) AfterFind(tx *gorm.DB) error {
-	v.CancellationWeighingRequired = CancellationRequiresWeighing()
+	// Compatibility field: cancelled empty vehicles never require weighing.
+	v.CancellationWeighingRequired = false
 	if v.Vehicle.ID != 0 && v.PlateAtEntry != "" {
 		v.Vehicle.Plate = v.PlateAtEntry
 		v.Vehicle.DriverName = v.DriverName

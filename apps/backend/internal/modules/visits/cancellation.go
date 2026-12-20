@@ -14,7 +14,6 @@ type CancelInput struct {
 	Reason         string        `json:"reason" validate:"required,min=3,max=500"`
 	EmptyConfirmed bool          `json:"empty_confirmed" validate:"eq=true"`
 	Returns        []ReturnInput `json:"returns" validate:"max=1000,dive"`
-	WaiveWeighing  bool          `json:"waive_weighing"`
 }
 type ReturnInput struct {
 	LoadID uint    `json:"load_id" validate:"required"`
@@ -40,9 +39,6 @@ func (v Visits) Cancel(id string, user uint, in CancelInput) error {
 		reason := strings.TrimSpace(in.Reason)
 		if len(reason) < 3 || !in.EmptyConfirmed {
 			return apperror.ErrInvalid
-		}
-		if in.WaiveWeighing && CancellationRequiresWeighing() {
-			return fmt.Errorf("%w: kebijakan server mewajibkan timbang kendaraan batal", apperror.ErrInvalid)
 		}
 		var loads []Load
 		if err := tx.Where("visit_id = ?", id).Find(&loads).Error; err != nil {
@@ -88,11 +84,10 @@ func (v Visits) Cancel(id string, user uint, in CancelInput) error {
 		cancellation.CancelledBy = &user
 		cancellation.CancellerName = name
 		cancellation.CancelledAt = &now
-		cancellation.WaiveWeighing = in.WaiveWeighing
 		if cancellation.ID == 0 {
 			err = tx.Omit("Returns").Create(&cancellation).Error
 		} else {
-			err = tx.Model(&cancellation).Updates(map[string]any{"reason": reason, "cancelled_by": user, "canceller_name": name, "cancelled_at": now, "waive_weighing": in.WaiveWeighing, "empty_confirmed_by": cancellation.EmptyConfirmedBy, "empty_confirmer_name": cancellation.EmptyConfirmerName, "empty_confirmed_at": cancellation.EmptyConfirmedAt, "empty_note": cancellation.EmptyNote}).Error
+			err = tx.Model(&cancellation).Updates(map[string]any{"reason": reason, "cancelled_by": user, "canceller_name": name, "cancelled_at": now, "empty_confirmed_by": cancellation.EmptyConfirmedBy, "empty_confirmer_name": cancellation.EmptyConfirmerName, "empty_confirmed_at": cancellation.EmptyConfirmedAt, "empty_note": cancellation.EmptyNote}).Error
 		}
 		if err != nil {
 			return err
@@ -136,9 +131,6 @@ func (v Visits) exitCancelled(tx *gorm.DB, visit *Visit, user uint) error {
 	}
 	if cancellation.CancelledAt == nil || cancellation.EmptyConfirmedAt == nil {
 		return apperror.ErrConflict
-	}
-	if cancellation.WeighedAt == nil && (!cancellation.WaiveWeighing || CancellationRequiresWeighing()) {
-		return fmt.Errorf("%w: kendaraan batal belum ditimbang kosong", apperror.ErrConflict)
 	}
 	name, err := staffName(tx, user)
 	if err != nil {

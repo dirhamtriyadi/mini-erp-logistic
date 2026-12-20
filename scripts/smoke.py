@@ -91,9 +91,8 @@ request(cancel_path + "/cancellation", {"reason": "Gudang tidak membatalkan"}, s
 cancel_decision = request(cancel_path + "/cancellation", {"reason": "Pesanan dibatalkan", "empty_confirmed": True, "returns": []}, staff["satpam"])
 assert cancel_decision["status"] == "cancelled_waiting_exit" and cancel_decision["cancellation"]["cancelled_at"] and not cancel_decision["cancellation"].get("approved_at")
 request(cancel_path + "/cancellation/approve", {}, staff["satpam"], expected=410)
-request(cancel_path + "/exit", {}, staff["satpam"], expected=409)
-request(cancel_path + "/cancellation/weigh", {"weight": 4000.125}, staff["timbang"])
 cancelled = request(cancel_path + "/exit", {}, staff["satpam"])
+assert not cancelled["cancellation"].get("weighed_at") and not cancelled["cancellation"]["waive_weighing"]
 assert cancelled["outcome"] == "cancelled" and cancelled["gate_out"]["mode"] == "cancelled"
 request("/vehicles/" + vehicle["qr_code"] + "/entry", entry, staff["satpam"], expected=409)
 

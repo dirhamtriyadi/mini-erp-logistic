@@ -46,7 +46,7 @@ data class Visit(
     val gate_out: GateOut?,
     val gate_entry: GateEntry? = null,
     val cancellation: Cancellation? = null,
-    val cancellation_weighing_required: Boolean = true,
+    val cancellation_weighing_required: Boolean = false,
     val outcome: String? = null,
 )
 
@@ -83,6 +83,6 @@ data class ApiResponse<T>(
 
 fun Visit.canExit(): Boolean {
     val c = cancellation
-    if (status == "cancelled_waiting_exit") return c?.cancelled_at != null && c.empty_confirmed_at != null && (c.weighed_at != null || (c.waive_weighing && !cancellation_weighing_required))
+    if (status == "cancelled_waiting_exit") return c?.cancelled_at != null && c.empty_confirmed_at != null
     return status in listOf("weighed", "waiting_exit") && weighing != null && !loads.isNullOrEmpty()
 }

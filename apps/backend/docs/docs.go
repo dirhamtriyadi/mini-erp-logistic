@@ -5343,7 +5343,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Requires visits.cancel.request. Confirm physical empty vehicle and return all recorded loads in one transaction. Optional weighing waiver requires visits.cancel.waive_weighing and server policy.",
+                "description": "Requires visits.cancel.request. Confirm physical empty vehicle and return all recorded loads in one transaction. The cancelled empty vehicle may exit immediately; weighing is optional.",
                 "consumes": [
                     "application/json"
                 ],
@@ -5363,7 +5363,7 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "Reason, physical empty confirmation, full load returns, optional weighing waiver",
+                        "description": "Reason, physical empty confirmation, full load returns",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -7492,9 +7492,6 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/internal_modules_visits.ReturnInput"
                     }
-                },
-                "waive_weighing": {
-                    "type": "boolean"
                 }
             }
         },

@@ -171,12 +171,7 @@ export function vehicleQR(vehicle: { qr_code?: string }, legacyId: string) {
 export function canExit(visit: Visit) {
   if (visit.status === "cancelled_waiting_exit") {
     const c = visit.cancellation;
-    return !!(
-      c?.cancelled_at &&
-      c.empty_confirmed_at &&
-      (c.weighed_at ||
-        (c.waive_weighing && visit.cancellation_weighing_required === false))
-    );
+    return !!(c?.cancelled_at && c.empty_confirmed_at);
   }
   return (
     ["waiting_exit", "weighed"].includes(visit.status) &&

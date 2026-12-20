@@ -116,23 +116,19 @@ func (a API) gateEntry(c *gin.Context) {
 
 // requestCancellation godoc
 // @Summary Cancel loading immediately by guard decision, without approval
-// @Description Requires visits.cancel.request. Confirm physical empty vehicle and return all recorded loads in one transaction. Optional weighing waiver requires visits.cancel.waive_weighing and server policy.
+// @Description Requires visits.cancel.request. Confirm physical empty vehicle and return all recorded loads in one transaction. The cancelled empty vehicle may exit immediately; weighing is optional.
 // @Tags Cancellation
 // @Security BearerAuth
 // @Accept json
 // @Produce json
 // @Param id path string true "Visit ID"
-// @Param body body CancelInput true "Reason, physical empty confirmation, full load returns, optional weighing waiver"
+// @Param body body CancelInput true "Reason, physical empty confirmation, full load returns"
 // @Success 200 {object} response.Envelope{data=Visit}
 // @Failure 400,401,403,404,409,422,500 {object} response.Envelope
 // @Router /api/v1/visits/{id}/cancellation [post]
 func (a API) requestCancellation(c *gin.Context) {
 	var in CancelInput
 	if !a.Bind(c, &in) {
-		return
-	}
-	if in.WaiveWeighing && !identity.Current(c).Can("visits.cancel.waive_weighing") {
-		response.Error(c, 403, "Tidak memiliki izin pengecualian timbang", nil)
 		return
 	}
 	a.mutation(c, a.Visits.Cancel(c.Param("id"), identity.Current(c).UserID, in))

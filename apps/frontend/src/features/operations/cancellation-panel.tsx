@@ -84,10 +84,7 @@ export default function CancellationPanel(props: Props) {
               <dd>
                 {c.weighed_at
                   ? `${c.empty_weight} kg · ${c.weigher_name} · ${date(c.weighed_at)}`
-                  : c.waive_weighing &&
-                      visit.cancellation_weighing_required === false
-                    ? "Dikecualikan oleh satpam berwenang"
-                    : "Wajib ditimbang kosong sebelum keluar"}
+                  : "Tidak wajib · kendaraan batal dapat langsung keluar"}
               </dd>
             </div>
             <div>
@@ -98,7 +95,7 @@ export default function CancellationPanel(props: Props) {
                     const l = visit.loads?.find((l) => l.id === r.load_id);
                     return `${l?.item.name}: ${r.qty} ${l?.unit}`;
                   })
-                  .join("; ") || "Tidak ada pengembalian tercatat"}
+                  .join("; ") || "Tidak ada muatan yang perlu dikembalikan"}
               </dd>
             </div>
           </dl>
@@ -116,7 +113,6 @@ export default function CancellationPanel(props: Props) {
 }
 function CancellationForm({
   visit,
-  user,
   disabled,
   submit,
   kind,
@@ -126,7 +122,6 @@ function CancellationForm({
     .object({
       reason: z.string().trim().max(500),
       confirmed: z.boolean(),
-      waive: z.boolean(),
       weight: z.string(),
     })
     .superRefine((v, ctx) => {
@@ -155,7 +150,6 @@ function CancellationForm({
     defaultValues: {
       reason: visit.cancellation?.reason ?? "",
       confirmed: false,
-      waive: false,
       weight: "",
     },
   });
@@ -172,7 +166,6 @@ function CancellationForm({
                   returns:
                     visit.loads?.map((l) => ({ load_id: l.id, qty: l.qty })) ??
                     [],
-                  waive_weighing: v.waive,
                 }
               : { weight: amount(v.weight) },
           ),
@@ -181,7 +174,7 @@ function CancellationForm({
         <fieldset disabled={disabled} className="grid gap-4">
           {kind === "weigh" ? (
             <label>
-              Berat kosong aktual (kg)
+              Berat kosong aktual (kg, opsional)
               <Input inputMode="decimal" {...form.register("weight")} />
               <span className="text-destructive">
                 {form.formState.errors.weight?.message}
@@ -211,14 +204,6 @@ function CancellationForm({
               <span className="text-destructive">
                 {form.formState.errors.confirmed?.message}
               </span>
-              {visit.cancellation_weighing_required === false &&
-                can(user, "visits.cancel.waive_weighing") && (
-                  <label className="flex gap-3">
-                    <input type="checkbox" {...form.register("waive")} />
-                    Izinkan keluar tanpa timbang kosong (jelaskan alasannya di
-                    alasan pembatalan)
-                  </label>
-                )}
             </>
           )}
           <Button variant={kind === "cancel" ? "destructive" : "outline"}>

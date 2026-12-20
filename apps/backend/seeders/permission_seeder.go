@@ -17,7 +17,7 @@ func PermissionSeeder(db *gorm.DB) error {
 		{Key: "visits.cancel.request", Name: "Batalkan muat langsung"},
 		{Key: "visits.cancel.confirm_empty", Name: "Konfirmasi kosong terpisah (legacy, tidak digunakan)"},
 		{Key: "visits.cancel.approve", Name: "Persetujuan batal muat (legacy, tidak digunakan)"},
-		{Key: "visits.cancel.waive_weighing", Name: "Setujui pengecualian timbang batal muat"},
+		{Key: "visits.cancel.waive_weighing", Name: "Pengecualian timbang batal (legacy, tidak digunakan)"},
 		{Key: "users.reset_password", Name: "Reset password pengguna"},
 		{Key: "trash.read", Name: "Lihat sampah"},
 		{Key: "trash.restore", Name: "Pulihkan sampah"},
