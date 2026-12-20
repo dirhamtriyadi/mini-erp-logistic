@@ -128,3 +128,11 @@ Validasi yang dijalankan: konfigurasi Caddy valid; nginx -t di container sementa
 - Go vet, frontend TypeScript/ESLint, production build, Swagger regeneration passed. Chromium fixture flow verified contact input → registration → QR and clickable phone, without any OTP request.
 - Android lintDebug, assembleDebug and assembleRelease passed. No emulator/device was launched. Release origin is https://logistics.triyadi.dev; the new release APK is unsigned and must be signed manually with the existing keystore before installation.
 - Migration 009 is additive; existing credentials and visits remain intact. New sessions do not create user accounts or treat phone numbers as verified ownership.
+
+## Permanent vehicle QR and cancellation (2026-12-20)
+
+- Backend race suite passed with isolated PostgreSQL 17. Coverage includes concurrent gate-in (eight requests, one visit), stale entry retries after exit, QR reuse, snapshot preservation, public-session ownership and staff capability ceiling, cancellation freezing normal operations, complete load returns, permission/policy checks for weighing waivers, and concurrent cancelled gate-out.
+- Upgrade tests verify legacy profile/snapshot backfill, stable QR on rerun, and no fabricated historical gate-entry. Excel tests preserve original qty and separately show returned/shipped qty plus cancellation metadata.
+- End-to-end HTTP smoke through the local Next proxy passed for normal loading/revision/weighing/exit and a subsequent cancelled visit using the same QR. All fixtures were in a temporary database, not production.
+- Headless Chromium with the real temporary backend passed registration → vehicle QR → confirmed gate-in → cancellation request → empty confirmation → approval → empty weighing → gate-out, registry search and action menu, and a 390 px viewport without overflow or JavaScript errors. Camera hardware and Android device UAT were not run.
+- TypeScript, ESLint, production Next build, Android lintDebug / assembleDebug / assembleRelease passed. APK version 0.2.0 uses production origin for release and remains unsigned; sign using the existing keystore. No emulator was launched.

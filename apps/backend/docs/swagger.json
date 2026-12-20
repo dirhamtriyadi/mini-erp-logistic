@@ -4364,6 +4364,395 @@
                 }
             }
         },
+        "/api/v1/vehicles": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Vehicles"
+                ],
+                "summary": "List permanent vehicle identities",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 50,
+                        "description": "Page size",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plate or driver search",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "id",
+                            "plate",
+                            "created_at"
+                        ],
+                        "type": "string",
+                        "description": "Sort field",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "description": "Sort order",
+                        "name": "order",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/internal_modules_visits.Vehicle"
+                                            }
+                                        },
+                                        "links": {
+                                            "$ref": "#/definitions/mini-erp_backend_internal_platform_httpx.PageLinks"
+                                        },
+                                        "meta": {
+                                            "$ref": "#/definitions/mini-erp_backend_internal_platform_httpx.Pagination"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Vehicles"
+                ],
+                "summary": "Register permanent vehicle identity and QR (does not create a visit)",
+                "parameters": [
+                    {
+                        "description": "Vehicle and driver; guest phone comes from session",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_visits.VehicleInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/internal_modules_visits.Vehicle"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/vehicles/{vehicle}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Vehicles"
+                ],
+                "summary": "Resolve permanent QR to vehicle and active visit without changing data",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Permanent vehicle QR UUID",
+                        "name": "vehicle",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/internal_modules_visits.VehicleLookup"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/vehicles/{vehicle}/entry": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Requires gate_in.create. Supply previous_visit_id from the latest vehicle lookup to prevent stale retries after a visit closes. Driver and expedition details are snapshotted.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Gate"
+                ],
+                "summary": "Guard confirms entry; create a visit or return the currently active visit",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Permanent vehicle QR UUID",
+                        "name": "vehicle",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Confirmed identity and previous visit",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_visits.EntryInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/internal_modules_visits.Visit"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/internal_modules_visits.Visit"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/visits": {
             "get": {
                 "security": [
@@ -4438,6 +4827,8 @@
                             "loaded",
                             "weighed",
                             "waiting_exit",
+                            "cancel_requested",
+                            "cancelled_waiting_exit",
                             "exited"
                         ],
                         "type": "string",
@@ -4560,7 +4951,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Required permission: visits.create; requires a driver contact session or a verified legacy account",
+                "description": "Deprecated. Returns 410; register a permanent vehicle and ask the guard to confirm entry.",
                 "consumes": [
                     "application/json"
                 ],
@@ -4583,30 +4974,6 @@
                     }
                 ],
                 "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/internal_modules_visits.Visit"
-                                        }
-                                    }
-                                }
-                            ]
-                        },
-                        "headers": {
-                            "Location": {
-                                "type": "string",
-                                "description": "URI of the created resource"
-                            }
-                        }
-                    },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
@@ -4633,6 +5000,12 @@
                     },
                     "409": {
                         "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "410": {
+                        "description": "Gone",
                         "schema": {
                             "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
                         }
@@ -4949,6 +5322,404 @@
                     },
                     "503": {
                         "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/visits/{id}/cancellation": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cancellation"
+                ],
+                "summary": "Request load cancellation and freeze normal load operations",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Visit ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Cancellation reason",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_visits.CancelInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/internal_modules_visits.Visit"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/visits/{id}/cancellation/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Weighing waiver additionally requires visits.cancel.waive_weighing and CANCEL_REQUIRE_WEIGHING=false. Approval does not record physical exit.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cancellation"
+                ],
+                "summary": "Approve cancellation after empty confirmation",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Visit ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Approval note and optional weighing waiver",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_visits.ApproveInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/internal_modules_visits.Visit"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/visits/{id}/cancellation/confirm-empty": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Requires visits.cancel.confirm_empty. All recorded loads must be returned in full; their quantities are never erased.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cancellation"
+                ],
+                "summary": "Confirm physical empty vehicle and record full load returns",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Visit ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Confirmation, note and exact quantities for every load",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_visits.EmptyInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/internal_modules_visits.Visit"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/visits/{id}/cancellation/weigh": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Cancellation"
+                ],
+                "summary": "Record empty weight for a cancelled visit",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Visit ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Measured empty vehicle weight in kg",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_visits.EmptyWeighInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/internal_modules_visits.Visit"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
                         }
@@ -6753,6 +7524,20 @@
                 }
             }
         },
+        "internal_modules_visits.ActiveVisitSummary": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "queue_number": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_modules_visits.AddLoadInput": {
             "type": "object",
             "required": [
@@ -6765,6 +7550,22 @@
                 },
                 "qty": {
                     "type": "number"
+                }
+            }
+        },
+        "internal_modules_visits.ApproveInput": {
+            "type": "object",
+            "required": [
+                "note"
+            ],
+            "properties": {
+                "note": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "minLength": 3
+                },
+                "waive_weighing": {
+                    "type": "boolean"
                 }
             }
         },
@@ -6788,6 +7589,169 @@
                 }
             }
         },
+        "internal_modules_visits.CancelInput": {
+            "type": "object",
+            "required": [
+                "reason"
+            ],
+            "properties": {
+                "reason": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "minLength": 3
+                }
+            }
+        },
+        "internal_modules_visits.Cancellation": {
+            "type": "object",
+            "properties": {
+                "approval_note": {
+                    "type": "string"
+                },
+                "approved_at": {
+                    "type": "string"
+                },
+                "approved_by": {
+                    "type": "integer"
+                },
+                "approver_name": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "empty_confirmed_at": {
+                    "type": "string"
+                },
+                "empty_confirmed_by": {
+                    "type": "integer"
+                },
+                "empty_confirmer_name": {
+                    "type": "string"
+                },
+                "empty_note": {
+                    "type": "string"
+                },
+                "empty_weight": {
+                    "type": "number"
+                },
+                "from_status": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "requested_by": {
+                    "type": "integer"
+                },
+                "requester_name": {
+                    "type": "string"
+                },
+                "returns": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_modules_visits.LoadReturn"
+                    }
+                },
+                "visit_id": {
+                    "type": "string"
+                },
+                "waive_weighing": {
+                    "type": "boolean"
+                },
+                "weighed_at": {
+                    "type": "string"
+                },
+                "weighed_by": {
+                    "type": "integer"
+                },
+                "weigher_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_modules_visits.EmptyInput": {
+            "type": "object",
+            "required": [
+                "note"
+            ],
+            "properties": {
+                "empty_confirmed": {
+                    "type": "boolean"
+                },
+                "note": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "minLength": 3
+                },
+                "returns": {
+                    "type": "array",
+                    "maxItems": 1000,
+                    "items": {
+                        "$ref": "#/definitions/internal_modules_visits.ReturnInput"
+                    }
+                }
+            }
+        },
+        "internal_modules_visits.EmptyWeighInput": {
+            "type": "object",
+            "required": [
+                "weight"
+            ],
+            "properties": {
+                "weight": {
+                    "type": "number"
+                }
+            }
+        },
+        "internal_modules_visits.EntryInput": {
+            "type": "object",
+            "required": [
+                "driver_name",
+                "expedition_id",
+                "phone"
+            ],
+            "properties": {
+                "driver_name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 2
+                },
+                "expedition_id": {
+                    "type": "integer"
+                },
+                "phone": {
+                    "type": "string",
+                    "maxLength": 32
+                },
+                "previous_visit_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_modules_visits.GateEntry": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "user_id": {
+                    "type": "integer"
+                },
+                "user_name": {
+                    "type": "string"
+                },
+                "visit_id": {
+                    "type": "string"
+                }
+            }
+        },
         "internal_modules_visits.GateOut": {
             "type": "object",
             "properties": {
@@ -6796,6 +7760,9 @@
                 },
                 "id": {
                     "type": "integer"
+                },
+                "mode": {
+                    "type": "string"
                 },
                 "user_id": {
                     "type": "integer"
@@ -6834,6 +7801,29 @@
                 },
                 "visit_id": {
                     "type": "string"
+                }
+            }
+        },
+        "internal_modules_visits.LoadReturn": {
+            "type": "object",
+            "properties": {
+                "cancellation_id": {
+                    "type": "integer"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "load_id": {
+                    "type": "integer"
+                },
+                "qty": {
+                    "type": "number"
+                },
+                "user_id": {
+                    "type": "integer"
                 }
             }
         },
@@ -6886,6 +7876,21 @@
                 }
             }
         },
+        "internal_modules_visits.ReturnInput": {
+            "type": "object",
+            "required": [
+                "load_id",
+                "qty"
+            ],
+            "properties": {
+                "load_id": {
+                    "type": "integer"
+                },
+                "qty": {
+                    "type": "number"
+                }
+            }
+        },
         "internal_modules_visits.ReviseLoadInput": {
             "type": "object",
             "required": [
@@ -6906,17 +7911,82 @@
         "internal_modules_visits.Vehicle": {
             "type": "object",
             "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "driver_name": {
+                    "type": "string"
+                },
+                "expedition": {
+                    "$ref": "#/definitions/mini-erp_backend_internal_modules_catalog.Expedition"
+                },
+                "expedition_id": {
+                    "type": "integer"
+                },
                 "id": {
                     "type": "integer"
                 },
+                "phone": {
+                    "type": "string"
+                },
                 "plate": {
                     "type": "string"
+                },
+                "qr_code": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_modules_visits.VehicleInput": {
+            "type": "object",
+            "required": [
+                "driver_name",
+                "expedition_id",
+                "plate"
+            ],
+            "properties": {
+                "driver_name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 2
+                },
+                "expedition_id": {
+                    "type": "integer"
+                },
+                "phone": {
+                    "type": "string",
+                    "maxLength": 32
+                },
+                "plate": {
+                    "type": "string",
+                    "maxLength": 16,
+                    "minLength": 3
+                }
+            }
+        },
+        "internal_modules_visits.VehicleLookup": {
+            "type": "object",
+            "properties": {
+                "active_visit": {
+                    "$ref": "#/definitions/internal_modules_visits.ActiveVisitSummary"
+                },
+                "last_visit_id": {
+                    "type": "string"
+                },
+                "vehicle": {
+                    "$ref": "#/definitions/internal_modules_visits.Vehicle"
                 }
             }
         },
         "internal_modules_visits.Visit": {
             "type": "object",
             "properties": {
+                "cancellation": {
+                    "$ref": "#/definitions/internal_modules_visits.Cancellation"
+                },
+                "cancellation_weighing_required": {
+                    "type": "boolean"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -6932,6 +8002,12 @@
                 "expedition_id": {
                     "type": "integer"
                 },
+                "expedition_name_at_entry": {
+                    "type": "string"
+                },
+                "gate_entry": {
+                    "$ref": "#/definitions/internal_modules_visits.GateEntry"
+                },
                 "gate_out": {
                     "$ref": "#/definitions/internal_modules_visits.GateOut"
                 },
@@ -6944,7 +8020,13 @@
                         "$ref": "#/definitions/internal_modules_visits.Load"
                     }
                 },
+                "outcome": {
+                    "type": "string"
+                },
                 "phone": {
+                    "type": "string"
+                },
+                "plate_at_entry": {
                     "type": "string"
                 },
                 "queue_number": {

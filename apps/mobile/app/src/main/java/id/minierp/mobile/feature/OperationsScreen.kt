@@ -23,28 +23,31 @@ import id.minierp.mobile.core.ui.theme.ThemeMode
 fun OperationsScreen(themeMode: ThemeMode, onThemeChange: (ThemeMode) -> Unit, vm: OperationsViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val user = state.user
-    val canRegister = state.can("visits.create") && !user?.phone.isNullOrBlank()
+    val canRegister = state.can("vehicles.manage") || (state.can("visits.create") && !user?.phone.isNullOrBlank())
+    val canVehicles = listOf("vehicles.read", "vehicles.manage", "gate_in.create", "visits.read.own").any { state.can(it) }
+    val detailOpen = state.selected != null || state.selectedVehicle != null
     val canRead = state.can("visits.read") || state.can("visits.read.own")
     var destination by rememberSaveable(user?.user_id, user?.driver_session_id) { mutableStateOf(if (!user?.driver_session_id.isNullOrBlank() && canRegister) "register" else if (canRead) "queue" else if (canRegister) "register" else "account") }
     val current = if (destination == "queue" && !canRead || destination == "register" && !canRegister) "account" else destination
     val snackbars = remember { SnackbarHostState() }
     LaunchedEffect(state.error, state.message) { (state.error ?: state.message)?.let { snackbars.showSnackbar(it, withDismissAction = true) } }
-    BackHandler(enabled = state.selected != null) { if (!state.busy) vm.back() }
-    BackHandler(enabled = user != null && state.selected == null && current != "queue" && canRead) { destination = "queue" }
+    BackHandler(enabled = detailOpen) { if (!state.busy) vm.back() }
+    BackHandler(enabled = user != null && !detailOpen && current != "queue" && canRead) { destination = "queue" }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Column {
-                TopAppBar(title = { Column { Text(if (state.selected != null) "Detail kendaraan" else "Mini ERP", style = MaterialTheme.typography.titleLarge); Text("Operasional logistik", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
+                TopAppBar(title = { Column { Text(if (detailOpen) "Detail kendaraan" else "Mini ERP", style = MaterialTheme.typography.titleLarge); Text("Operasional logistik", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
                     navigationIcon = {
-                        if (state.selected != null) IconButton(onClick = vm::back, enabled = !state.busy) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Kembali") }
+                        if (detailOpen) IconButton(onClick = vm::back, enabled = !state.busy) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Kembali") }
                         else Surface(Modifier.padding(start = 16.dp, end = 8.dp).size(40.dp), shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.LocalShipping, null, tint = MaterialTheme.colorScheme.onPrimaryContainer) } }
                     }, actions = { ThemeMenu(themeMode, onThemeChange) }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
         bottomBar = {
-            if (user != null && state.selected == null) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+            if (user != null && !detailOpen) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                if (canVehicles) NavigationBarItem(selected = current == "vehicles", onClick = { destination = "vehicles" }, icon = { Icon(Icons.Outlined.LocalShipping, null) }, label = { Text("Kendaraan") })
                 if (canRead) NavigationBarItem(selected = current == "queue", onClick = { destination = "queue" }, icon = { Icon(Icons.Outlined.Dashboard, null) }, label = { Text("Antrian") })
                 if (canRegister) NavigationBarItem(selected = current == "register", onClick = { destination = "register" }, icon = { Icon(Icons.Outlined.AddCircleOutline, null) }, label = { Text("Daftar") })
                 NavigationBarItem(selected = current == "account", onClick = { destination = "account" }, icon = { Icon(Icons.Outlined.PersonOutline, null) }, label = { Text("Akun") })
@@ -55,7 +58,9 @@ fun OperationsScreen(themeMode: ThemeMode, onThemeChange: (ThemeMode) -> Unit, v
         val content = Modifier.fillMaxSize().padding(padding).imePadding()
         if (user == null) LoginScreen(vm, state.busy, content)
         else if (state.selected != null) key(state.selected!!.id) { DetailScreen(vm, state, content) }
+        else if (state.selectedVehicle != null) key(state.selectedVehicle!!.vehicle.qr_code) { VehicleScreen(vm, state, content) }
         else when (current) {
+            "vehicles" -> VehicleRegistryScreen(vm, state, content)
             "queue" -> QueueScreen(vm, state, content)
             "register" -> Column(content.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) { Registration(vm, state) }
             else -> AccountScreen(vm, state, themeMode, onThemeChange, content)

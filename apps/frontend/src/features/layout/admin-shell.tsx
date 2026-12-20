@@ -58,6 +58,7 @@ const pages: Record<string, string> = {
   trash: "Sampah",
   monitor: "Monitoring",
   operations: "Operasional",
+  vehicles: "Kendaraan & QR",
   registration: "Registrasi kendaraan",
   master: "Master data",
   items: "Barang",
@@ -101,7 +102,16 @@ function AppSidebar({
     ...(can(user, "visits.read") || can(user, "visits.read.own")
       ? [{ id: "operations", label: "Operasional", icon: Package }]
       : []),
-    ...(can(user, "visits.create") && !!user?.phone
+    ...([
+      "vehicles.read",
+      "vehicles.manage",
+      "gate_in.create",
+      "visits.read.own",
+    ].some((key) => can(user, key))
+      ? [{ id: "vehicles", label: "Kendaraan & QR", icon: Package }]
+      : []),
+    ...(can(user, "vehicles.manage") ||
+    (can(user, "visits.create") && !!user?.phone)
       ? [{ id: "registration", label: "Registrasi kendaraan", icon: Package }]
       : []),
     ...(can(user, "items.manage") || can(user, "expeditions.manage")

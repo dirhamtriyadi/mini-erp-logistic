@@ -1,0 +1,64 @@
+# Kendaraan tetap, gate-in, dan batal muat
+
+Satu nomor polisi memiliki satu identitas kendaraan dan QR tetap. Nama supir, nomor kontak, dan ekspedisi adalah profil terkini; setiap kunjungan menyimpan snapshot sendiri. Supir berganti tidak membuat QR baru dan tidak menimpa identitas pada kunjungan lama.
+
+## Alur web dan Android
+
+1. Daftarkan kendaraan sekali melalui Driver atau petugas dengan `vehicles.manage`. Output hanya QR `{"vehicle_id":"UUID-kendaraan"}`. Simpan SVG dari web atau QR pada perangkat.
+2. Satpam memilih **Kendaraan & QR**, memindai QR atau mencari nomor polisi. Jika belum terdaftar, petugas dapat mendaftarkannya terlebih dahulu.
+3. Tanpa kunjungan aktif, cocokkan nama supir, nomor kontak, ekspedisi, lalu **Konfirmasi masuk & buat antrian**. Backend membuat kunjungan, nomor antrian, waktu masuk, dan nama satpam dalam satu transaksi.
+4. Jika ada kunjungan aktif, QR membuka kunjungan itu. Scan/read tidak menulis data dan tidak membuat transaksi baru otomatis. Gudang menjalankan muat, revisi, selesai muat; timbang mencatat kosong/isi dan netto.
+5. Saat keluar, satpam memindai QR yang sama, membuka kunjungan aktif dan mengonfirmasi **Kendaraan keluar**. Backend memeriksa seluruh persyaratan lagi.
+6. Pada kedatangan selanjutnya, scan QR yang sama lalu konfirmasi masuk baru. Identitas kendaraan dan QR tetap; ID kunjungan dan nomor antrian baru.
+
+Pendaftaran nopol duplikat ditolak. Tidak perlu mendaftarkan ulang kendaraan yang kembali. Jika QR hilang, petugas mencari nopol dan menampilkan/mengunduh QR. Nomor HP hanya kontak, bukan bukti kepemilikan atau cara memulihkan riwayat sesi supir.
+
+## Tidak jadi muat
+
+Pembatalan tidak menghapus transaksi dan tidak berarti kendaraan sudah keluar:
+
+1. Satpam/gudang/petugas berizin **Ajukan batal muat**, dengan alasan wajib. Status `cancel_requested`; tambah/revisi/selesai muat normal dibekukan.
+2. Gudang atau petugas pemeriksa memastikan kendaraan kosong. Bila sudah ada muatan tercatat, seluruh qty harus dibongkar/dikembalikan. Form menampilkan jumlah lengkap dan meminta konfirmasi pemeriksaan fisik beserta catatan. `load_returns` menyimpan pengembalian; qty muatan asli tetap ada dan tidak dihapus.
+3. Petugas berizin menyetujui setelah pemeriksaan. Status `cancelled_waiting_exit`; kunjungan masih aktif dan kendaraan belum boleh dianggap keluar.
+4. Timbangan mencatat berat kosong aktual setelah pembongkaran. Ini catatan terpisah dari penimbangan normal yang mungkin sudah dilakukan. Timbang batal boleh dilakukan setelah pemeriksaan kosong, sebelum atau sesudah persetujuan.
+5. Satpam baru dapat mengonfirmasi keluar setelah pemeriksaan, persetujuan, dan syarat timbang terpenuhi. Status akhir `exited`, hasil `cancelled`, gate-out mode `cancelled`.
+
+Default `CANCEL_REQUIRE_WEIGHING=true`: kendaraan batal wajib ditimbang kosong. Jika bisnis mengizinkan pengecualian, set `false` pada `.env` server dan recreate API melalui deploy. Pengecualian tidak otomatis: penyetuju juga harus memiliki `visits.cancel.waive_weighing`, mencentang pengecualian dan memberi alasan pada catatan. Jika kebijakan diubah kembali menjadi wajib sebelum keluar, pengecualian lama tidak dapat melewati pemeriksaan server.
+
+Tidak tersedia pembukaan kembali pembatalan atau pengurangan sebagian muatan untuk keluar. Untuk batal, seluruh muatan harus kembali dan kendaraan harus kosong. Koreksi jumlah sebelum muat final tetap melalui revisi beralasan.
+
+## Permissions
+
+| Permission                     | Fungsi                                               | Role awal                      |
+| ------------------------------ | ---------------------------------------------------- | ------------------------------ |
+| `visits.create`                | Pendaftaran kendaraan oleh sesi supir                | driver (dibatasi sesi)         |
+| `vehicles.read`                | Baca/cari kendaraan dan QR                           | admin, gudang, timbang, satpam |
+| `vehicles.manage`              | Daftar identitas kendaraan oleh petugas              | admin, satpam                  |
+| `gate_in.create`               | Konfirmasi masuk, snapshot identitas, buat kunjungan | admin, satpam                  |
+| `visits.cancel.request`        | Ajukan batal dengan alasan                           | admin, gudang, satpam          |
+| `visits.cancel.confirm_empty`  | Pemeriksaan kosong dan pengembalian                  | admin, gudang                  |
+| `visits.cancel.approve`        | Persetujuan batal                                    | admin                          |
+| `visits.cancel.waive_weighing` | Pengecualian jika kebijakan server mengizinkan       | admin                          |
+| `weighings.create`             | Timbang normal atau kosong pembatalan                | admin, timbang                 |
+| `gate_out.create`              | Konfirmasi keluar normal/batal                       | admin, satpam                  |
+
+Role tetap dinamis; izin dapat diberikan langsung ke user. Role khusus perlu diberi izin baru melalui halaman akses, termasuk `expeditions.read` untuk formulir identitas dan `visits.read` untuk operasional. Migration 010 menambahkan izin baru ke role bawaan yang sudah ada; seeder tidak perlu dijalankan ulang dan password tidak diubah. Sesi supir tidak dapat memperoleh hak petugas meskipun role defaultnya salah diberi permission petugas.
+
+## API dan konsistensi
+
+- `POST /api/v1/vehicles`: identitas baru, 201 + Location. `GET /vehicles` mendukung q/page/per_page/sort_by/order; driver dibatasi sesi.
+- `GET /api/v1/vehicles/{qr}`: kendaraan, kunjungan aktif, `last_visit_id`.
+- `POST /api/v1/vehicles/{qr}/entry`: nama, kontak, expedition_id, `previous_visit_id` dari lookup terbaru. 201 baru, 200 jika masih ada kunjungan aktif. Lock kendaraan dan unique index membatasi satu kunjungan aktif. Retry lama setelah kunjungan sudah keluar ditolak 409 sampai petugas memindai/memperbarui lagi.
+- `POST /api/v1/visits/{id}/cancellation`, `/cancellation/confirm-empty`, `/cancellation/approve`, `/cancellation/weigh`: langkah pembatalan.
+- `POST /api/v1/visits/{id}/exit`: keluar normal atau batal dengan validasi server.
+- `POST /api/v1/visits` lama dinonaktifkan (410 untuk pemanggil yang memiliki izin). Kunjungan tidak dapat dibuat melewati gate-in.
+
+Seluruh endpoint terdokumentasi di Gin Swagger. Mutasi mengunci kunjungan dan mencatat audit. Laporan Excel mempertahankan empat sheet serta menambahkan hasil kunjungan, gate-in, alasan/petugas/waktu pembatalan, timbang batal, qty kembali dan qty keluar. Dashboard menampilkan status pembatalan; tonase tidak menghitung kunjungan yang sedang/sudah dibatalkan. Berat normal lama tetap disimpan untuk audit.
+
+## Upgrade
+
+Migration `010_vehicle_identity_and_cancellation.sql` memberikan QR tetap ke kendaraan lama, mengambil profil terkini dari kunjungan terakhir, dan mengisi snapshot riwayat dari data yang masih tersedia. Nama historis yang sudah berubah sebelum migration tidak dapat direkonstruksi. Kunjungan lama tetap dapat diselesaikan; tidak dibuat waktu masuk/nama satpam fiktif untuk histori lama.
+
+QR lama `{"id":"UUID-kunjungan"}` tetap membuka kunjungan lama. Untuk kedatangan berikutnya ambil QR kendaraan tetap dari **Kendaraan & QR**. Deploy migration/backend/frontend bersama lalu distribusikan APK 0.2.0 (versionCode 2) yang ditandatangani dengan keystore yang sama. APK lama tidak dapat mendaftarkan transaksi langsung lagi. Jangan rollback ke API lama yang belum memahami status pembatalan; gunakan perbaikan maju dan backup deployment.
+
+Tidak perlu menghapus volume, mereset akun atau mengubah secret. Default kebijakan timbang otomatis true bila variabel belum ada. Pengujian lint/build tidak menggantikan pemeriksaan fisik kendaraan dan UAT perangkat; emulator tidak dijalankan.

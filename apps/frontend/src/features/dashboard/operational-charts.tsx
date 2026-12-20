@@ -23,6 +23,8 @@ const colors: Record<string, string> = {
   loaded: "bg-cyan-500 dark:bg-cyan-400",
   weighed: "bg-violet-500 dark:bg-violet-400",
   waiting_exit: "bg-indigo-500 dark:bg-indigo-400",
+  cancel_requested: "bg-orange-500 dark:bg-orange-400",
+  cancelled_waiting_exit: "bg-rose-500 dark:bg-rose-400",
   exited: "bg-emerald-500 dark:bg-emerald-400",
 };
 

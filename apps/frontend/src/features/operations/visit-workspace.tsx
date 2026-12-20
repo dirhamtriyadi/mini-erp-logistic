@@ -3,9 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useVisiblePolling } from "@/hooks/use-visible-polling";
 import { QRCodeSVG } from "qrcode.react";
-import { api, statuses, type Visit } from "@/lib/api";
+import { api, statuses, canExit, vehicleQR, type Visit } from "@/lib/api";
 import { can, type Principal } from "@/lib/access";
 import { itemsFor, type Item } from "./catalog";
+import CancellationPanel from "./cancellation-panel";
 import OperationForm from "./operation-form";
 import VisitHistory from "@/features/dashboard/visit-history";
 import { FormError } from "@/features/access/form-parts";
@@ -139,11 +140,7 @@ export default function VisitWorkspace({
       (user.driver_session_id
         ? user.driver_session_id === visit.driver_session_id
         : !!user.phone && user.phone === visit.phone));
-  const ready =
-    !!visit &&
-    ["waiting_exit", "weighed"].includes(visit.status) &&
-    !!visit.weighing &&
-    !!visit.loads?.length;
+  const ready = !!visit && canExit(visit);
   const disabled = busy || !fresh;
   return (
     <div className="space-y-5">
@@ -192,25 +189,27 @@ export default function VisitWorkspace({
               <Badge variant="secondary">{statuses[visit.status]}</Badge>
             </CardHeader>
             <CardContent className="space-y-4">
-              <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                {steps.map((step, index) => (
-                  <li
-                    key={step}
-                    className={`rounded border p-3 text-sm ${index <= steps.indexOf(visit.status) ? "border-primary bg-primary/5" : "text-muted-foreground"}`}
-                  >
-                    {index + 1}.{" "}
-                    {step === "loaded" ? "Selesai muat" : statuses[step]}{" "}
-                    {index <= steps.indexOf(visit.status) ? "✓" : ""}
-                  </li>
-                ))}
-              </ol>
+              {!visit.cancellation && (
+                <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  {steps.map((step, index) => (
+                    <li
+                      key={step}
+                      className={`rounded border p-3 text-sm ${index <= steps.indexOf(visit.status) ? "border-primary bg-primary/5" : "text-muted-foreground"}`}
+                    >
+                      {index + 1}.{" "}
+                      {step === "loaded" ? "Selesai muat" : statuses[step]}{" "}
+                      {index <= steps.indexOf(visit.status) ? "✓" : ""}
+                    </li>
+                  ))}
+                </ol>
+              )}
               <div className="flex flex-wrap items-center gap-5">
                 <div ref={svgBox} className="rounded bg-white p-3">
                   <QRCodeSVG
-                    value={JSON.stringify({ id: visit.id })}
+                    value={vehicleQR(visit.vehicle, visit.id)}
                     size={220}
                     marginSize={4}
-                    title={`QR ${visit.queue_number}`}
+                    title={`QR tetap ${visit.vehicle.plate}`}
                   />
                 </div>
                 <div className="space-y-3">
@@ -230,7 +229,7 @@ export default function VisitWorkspace({
                       );
                       const link = document.createElement("a");
                       link.href = url;
-                      link.download = `QR-${visit.queue_number}.svg`;
+                      link.download = `QR-${visit.vehicle.plate}.svg`;
                       link.click();
                       setTimeout(() => URL.revokeObjectURL(url), 1000);
                     }}
@@ -273,6 +272,19 @@ export default function VisitWorkspace({
               )}
             </CardContent>
           </Card>
+          <CancellationPanel
+            visit={visit}
+            user={user}
+            disabled={disabled}
+            submit={act}
+          />
+          {visit.gate_entry && (
+            <p className="text-sm text-muted-foreground">
+              Masuk:{" "}
+              {new Date(visit.gate_entry.created_at).toLocaleString("id-ID")} ·
+              Satpam: {visit.gate_entry.user_name}
+            </p>
+          )}
           {visit.status === "queued" && can(user, "loads.start") && (
             <Button disabled={disabled} onClick={() => void act("start")}>
               Mulai muat
@@ -339,7 +351,11 @@ export default function VisitWorkspace({
           {visit.weighing && (
             <Card>
               <CardHeader>
-                <CardTitle>Hasil timbang</CardTitle>
+                <CardTitle>
+                  {visit.cancellation
+                    ? "Hasil timbang sebelum pembatalan (bukan pengiriman)"
+                    : "Hasil timbang"}
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <dl className="grid gap-4 sm:grid-cols-3">
@@ -370,16 +386,27 @@ export default function VisitWorkspace({
                     ? "IZIN KELUAR"
                     : "BELUM BOLEH KELUAR"}
               </h2>
-              <ul className="space-y-1">
-                <li>Registrasi: tercatat</li>
-                <li>
-                  Muatan:{" "}
-                  {visit.loads?.length && steps.indexOf(visit.status) >= 3
-                    ? "selesai"
-                    : "belum selesai"}
-                </li>
-                <li>Timbang: {visit.weighing ? "selesai" : "belum selesai"}</li>
-              </ul>
+              {visit.cancellation ? (
+                <p>
+                  Keluar tanpa muatan ·{" "}
+                  {ready
+                    ? "pemeriksaan, persetujuan, dan syarat timbang terpenuhi"
+                    : "selesaikan persyaratan pembatalan di atas"}
+                </p>
+              ) : (
+                <ul className="space-y-1">
+                  <li>Registrasi: tercatat</li>
+                  <li>
+                    Muatan:{" "}
+                    {visit.loads?.length && steps.indexOf(visit.status) >= 3
+                      ? "selesai"
+                      : "belum selesai"}
+                  </li>
+                  <li>
+                    Timbang: {visit.weighing ? "selesai" : "belum selesai"}
+                  </li>
+                </ul>
+              )}
               {!visit.gate_out && (
                 <Button
                   disabled={disabled || !ready}

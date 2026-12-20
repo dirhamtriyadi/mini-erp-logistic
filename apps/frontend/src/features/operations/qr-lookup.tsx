@@ -6,10 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { FormError } from "@/features/access/form-parts";
-function visitID(raw: string) {
+function qrPath(raw: string) {
   const input = raw.trim();
-  const value: unknown = input.startsWith("{") ? JSON.parse(input).id : input;
-  return z.string().uuid().parse(value);
+  const payload = input.startsWith("{") ? JSON.parse(input) : { id: input };
+  const vehicle = typeof payload.vehicle_id === "string";
+  const id = z
+    .string()
+    .uuid()
+    .parse(vehicle ? payload.vehicle_id : payload.id);
+  return `/admin/${vehicle ? "vehicles" : "operations"}/${id}`;
 }
 export default function QRLookup() {
   const router = useRouter();
@@ -19,12 +24,12 @@ export default function QRLookup() {
   const [file, setFile] = useState<File | null>(null);
   function open(value: string) {
     try {
-      router.push(`/admin/operations/${visitID(value)}`);
+      router.push(qrPath(value));
       setCamera(false);
       setFile(null);
       setError("");
     } catch {
-      setError("QR/ID tidak valid. Gunakan QR kunjungan Mini ERP.");
+      setError("QR/ID tidak valid. Gunakan QR kendaraan Mini ERP.");
       setCamera(false);
       setFile(null);
     }

@@ -25,7 +25,7 @@ import (
 // @Param sort_by query string false "Allowed sort field; ID is the stable tie-breaker" Enums(id,queue_number,driver_name,status,created_at,plate) default(created_at)
 // @Param order query string false "Sort direction" Enums(asc,desc) default(desc)
 // @Param q query string false "Literal case-insensitive search; max 100 bytes"
-// @Param status query string false "Visit status" Enums(registered,queued,loading,loaded,weighed,waiting_exit,exited)
+// @Param status query string false "Visit status" Enums(registered,queued,loading,loaded,weighed,waiting_exit,cancel_requested,cancelled_waiting_exit,exited)
 // @Param from query string false "YYYY-MM-DD in Asia/Jakarta"
 // @Param to query string false "YYYY-MM-DD in Asia/Jakarta"
 // @Success 200 {object} response.Envelope{data=[]Visit,meta=httpx.Pagination,links=httpx.PageLinks}
@@ -66,7 +66,7 @@ func (a API) list(c *gin.Context) {
 	if o.Query.Has("status") {
 		status := o.Query.Get("status")
 		valid := false
-		for _, s := range []string{Registered, Queued, Loading, Loaded, Weighed, WaitingExit, Exited} {
+		for _, s := range []string{Registered, Queued, Loading, Loaded, Weighed, WaitingExit, CancelRequested, CancelWaitingExit, Exited} {
 			if status == s {
 				valid = true
 			}
@@ -279,13 +279,11 @@ func validID() gin.HandlerFunc {
 // @Summary register
 // @Tags Visits
 // @Produce json
-// @Description Required permission: visits.create; requires a driver contact session or a verified legacy account
+// @Description Deprecated. Returns 410; register a permanent vehicle and ask the guard to confirm entry.
 // @Security BearerAuth
 // @Accept json
 // @Param body body Register true "Request body"
-// @Success 201 {object} response.Envelope{data=Visit}
-// @Header 201 {string} Location "Relative URL of the created resource"
-// @Header 201 {string} Location "URI of the created resource"
+// @Failure 410 {object} response.Envelope
 // @Failure 400 {object} response.Envelope
 // @Failure 401 {object} response.Envelope
 // @Failure 403 {object} response.Envelope
@@ -299,20 +297,7 @@ func validID() gin.HandlerFunc {
 // @Failure 503 {object} response.Envelope
 // @Router /api/v1/visits [post]
 func (a API) register(c *gin.Context) {
-	if identity.Current(c).Phone == "" {
-		response.Error(c, 422, "Registrasi membutuhkan nomor HP kontak supir", nil)
-		return
-	}
-	var in Register
-	if !a.Bind(c, &in) {
-		return
-	}
-	result, err := a.Visits.Register(in, identity.Current(c).Phone, identity.Current(c).DriverSessionID)
-	if err != nil {
-		httpx.Fail(c, err)
-		return
-	}
-	response.Created(c, "/api/v1/visits/"+result.ID, result)
+	response.Error(c, 410, "Transaksi dibuat oleh satpam saat konfirmasi masuk. Daftarkan identitas kendaraan melalui /vehicles.", nil)
 }
 
 // detail godoc

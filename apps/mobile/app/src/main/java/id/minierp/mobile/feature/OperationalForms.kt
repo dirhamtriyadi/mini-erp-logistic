@@ -11,20 +11,22 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import id.minierp.mobile.core.ui.*
 
-private fun number(value: String): Double? = value.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 && it < 1e11 && kotlin.math.abs(it * 1000 - kotlin.math.round(it * 1000)) < 0.01 }
+internal fun number(value: String): Double? = value.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 && it < 1e11 && kotlin.math.abs(it * 1000 - kotlin.math.round(it * 1000)) < 0.01 }
 
 @Composable
 fun Registration(vm: OperationsViewModel, state: OperationsState) {
     var plate by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
+    var phone by rememberSaveable { mutableStateOf(state.user?.phone.orEmpty()) }
     var expedition by rememberSaveable { mutableStateOf<Long?>(null) }
-    FormSection("Daftarkan kendaraan", "Lengkapi data untuk mendapatkan nomor antrian dan QR kunjungan.") {
+    FormSection("Daftarkan kendaraan", "Dapatkan QR tetap. Antrian dibuat setelah satpam mengonfirmasi masuk.") {
         Field("Nomor polisi", plate, icon = Icons.Outlined.LocalShipping, enabled = !state.busy) { plate = it.uppercase() }
         Field("Nama supir", name, icon = Icons.Outlined.PersonOutline, enabled = !state.busy) { name = it }
+        Field("Nomor kontak supir", phone, keyboard = KeyboardType.Phone, enabled = !state.busy && state.user?.driver_session_id == null) { phone = it }
         Choice("Ekspedisi", state.expeditions.map { it.id to it.name }, expedition, enabled = !state.busy) { expedition = it }
         TextButton(onClick = { vm.refresh(forceCatalog = true) }, enabled = !state.busy) { Text("Perbarui daftar ekspedisi") }
         if (state.expeditions.isEmpty()) Text("Daftar ekspedisi belum tersedia. Hubungi administrator atau segarkan data.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(onClick = { expedition?.let { vm.register(plate.trim(), name.trim(), it) } }, enabled = !state.busy && plate.trim().length >= 3 && name.trim().length >= 2 && expedition != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Daftar & ambil antrian") }
+        Button(onClick = { expedition?.let { vm.register(plate.trim(), name.trim(), it, phone.trim()) } }, enabled = !state.busy && plate.trim().length >= 3 && name.trim().length >= 2 && expedition != null && phone.trim().length >= 8, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Daftar & buat QR tetap") }
     }
 }
 

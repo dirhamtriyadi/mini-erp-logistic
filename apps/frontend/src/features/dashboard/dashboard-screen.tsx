@@ -6,6 +6,7 @@ import OperationalCharts from "./operational-charts";
 import type { OperationalMetrics } from "./operational-charts";
 import WhatsAppConnection from "@/features/whatsapp/connection-page";
 import VisitWorkspace from "@/features/operations/visit-workspace";
+import VehiclesPage from "@/features/operations/vehicles-page";
 import Registration from "@/features/operations/registration";
 import QRLookup from "@/features/operations/qr-lookup";
 import { clearCatalogCache } from "@/features/operations/catalog";
@@ -209,46 +210,50 @@ export default function DashboardScreen() {
               Kendali operasional
             </p>
             <h1 className="text-2xl font-semibold tracking-tight">
-              {tab === "trash"
-                ? "Sampah"
-                : tab === "whatsapp"
-                  ? "Koneksi WhatsApp"
-                  : tab === "operations"
-                    ? "Operasional kendaraan"
-                    : tab === "registration"
-                      ? "Registrasi kendaraan"
-                      : tab === "monitor"
-                        ? "Aktivitas lapangan"
-                        : tab === "audit"
-                          ? "Audit aktivitas sistem"
-                          : tab === "password"
-                            ? "Keamanan akun"
-                            : tab === "users"
-                              ? "Manajemen users"
-                              : tab === "roles"
-                                ? "Manajemen roles"
-                                : "Master data"}
+              {tab === "vehicles"
+                ? "Kendaraan & QR"
+                : tab === "trash"
+                  ? "Sampah"
+                  : tab === "whatsapp"
+                    ? "Koneksi WhatsApp"
+                    : tab === "operations"
+                      ? "Operasional kendaraan"
+                      : tab === "registration"
+                        ? "Registrasi kendaraan"
+                        : tab === "monitor"
+                          ? "Aktivitas lapangan"
+                          : tab === "audit"
+                            ? "Audit aktivitas sistem"
+                            : tab === "password"
+                              ? "Keamanan akun"
+                              : tab === "users"
+                                ? "Manajemen users"
+                                : tab === "roles"
+                                  ? "Manajemen roles"
+                                  : "Master data"}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              {tab === "trash"
-                ? "Sampah"
-                : tab === "whatsapp"
-                  ? "Integrasi WhatsApp opsional. Login supir tidak memakai OTP."
-                  : tab === "operations"
-                    ? "Jalankan proses muat, timbang, dan keluar sesuai akses Anda."
-                    : tab === "registration"
-                      ? "Daftarkan kunjungan untuk memperoleh antrian dan QR."
-                      : tab === "monitor"
-                        ? "Pergerakan kendaraan, dari antrian hingga gerbang keluar."
-                        : tab === "audit"
-                          ? "Telusuri aktivitas pengguna dan riwayat perubahan data."
-                          : tab === "password"
-                            ? "Perbarui password untuk menjaga akses akun Anda."
-                            : tab === "users"
-                              ? "Kelola akun, status, role, dan permission langsung pengguna."
-                              : tab === "roles"
-                                ? "Kelola role beserta kumpulan permissions yang diberikan."
-                                : "Kelola referensi barang dan ekspedisi."}
+              {tab === "vehicles"
+                ? "Kendaraan & QR"
+                : tab === "trash"
+                  ? "Sampah"
+                  : tab === "whatsapp"
+                    ? "Integrasi WhatsApp opsional. Login supir tidak memakai OTP."
+                    : tab === "operations"
+                      ? "Jalankan proses muat, timbang, dan keluar sesuai akses Anda."
+                      : tab === "registration"
+                        ? "Daftarkan identitas kendaraan untuk memperoleh QR tetap."
+                        : tab === "monitor"
+                          ? "Pergerakan kendaraan, dari antrian hingga gerbang keluar."
+                          : tab === "audit"
+                            ? "Telusuri aktivitas pengguna dan riwayat perubahan data."
+                            : tab === "password"
+                              ? "Perbarui password untuk menjaga akses akun Anda."
+                              : tab === "users"
+                                ? "Kelola akun, status, role, dan permission langsung pengguna."
+                                : tab === "roles"
+                                  ? "Kelola role beserta kumpulan permissions yang diberikan."
+                                  : "Kelola referensi barang dan ekspedisi."}
             </p>
           </div>
           {tab === "monitor" && (
@@ -263,7 +268,15 @@ export default function DashboardScreen() {
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-        {tab === "trash" ? (
+        {tab === "vehicles" ? (
+          user && (
+            <VehiclesPage
+              key={`${user.driver_session_id || user.user_id}:${pathname}`}
+              user={user}
+              qr={pathname.split("/")[3]}
+            />
+          )
+        ) : tab === "trash" ? (
           user && can(user, "trash.read") ? (
             <TrashPage user={user} onChange={() => void refresh()} />
           ) : (
@@ -327,7 +340,8 @@ export default function DashboardScreen() {
               (can(user, "visits.read") || can(user, "visits.read.own")) && (
                 <QRLookup />
               )}
-            {can(user, "visits.create") && !!user?.phone && (
+            {(can(user, "vehicles.manage") ||
+              (can(user, "visits.create") && !!user?.phone)) && (
               <Button
                 className="self-start"
                 onClick={() => router.push("/admin/registration")}
@@ -514,7 +528,9 @@ export default function DashboardScreen() {
                             <TableCell>{v.expedition.name}</TableCell>
                             <TableCell>
                               <Badge variant="secondary">
-                                {statuses[v.status]}
+                                {v.outcome === "cancelled"
+                                  ? "Keluar · batal muat"
+                                  : statuses[v.status]}
                               </Badge>
                             </TableCell>
                             <TableCell>
@@ -646,7 +662,9 @@ export default function DashboardScreen() {
                 >
                   <p>
                     {selected.driver_name} · {selected.expedition.name} ·{" "}
-                    {statuses[selected.status]}
+                    {selected.outcome === "cancelled"
+                      ? "Keluar · batal muat"
+                      : statuses[selected.status]}
                   </p>
                   <p>
                     Kontak supir:{" "}
@@ -657,6 +675,13 @@ export default function DashboardScreen() {
                       {selected.phone}
                     </a>
                   </p>
+                  {selected.cancellation && (
+                    <p className="rounded border p-3">
+                      Batal muat: {selected.cancellation.reason} · Pengaju:{" "}
+                      {selected.cancellation.requester_name}. Detail pemeriksaan
+                      dan pengembalian tersedia pada proses kendaraan.
+                    </p>
+                  )}
                   {selected.loads?.map((l) => (
                     <p key={l.id}>
                       {l.item.name}: {l.qty} {l.unit}

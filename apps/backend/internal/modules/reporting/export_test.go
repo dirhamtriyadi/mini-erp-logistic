@@ -37,3 +37,24 @@ func TestWorkbookIncludesLoadsRevisionsAndEvents(t *testing.T) {
 		t.Fatal("item name interpreted as spreadsheet formula")
 	}
 }
+
+func TestCancelledWorkbookKeepsOriginalAndReturnedQuantities(t *testing.T) {
+	now := time.Date(2026, 12, 20, 3, 0, 0, 0, time.UTC)
+	weight := 4000.0
+	rows := []visits.Visit{{ID: "cancelled", QueueNumber: "A001", Status: visits.Exited, Outcome: "cancelled", CreatedAt: now, Vehicle: visits.Vehicle{Plate: "B1234ZZ"}, GateEntry: &visits.GateEntry{UserName: "Satpam masuk", CreatedAt: now}, Cancellation: &visits.Cancellation{Reason: "Pesanan batal", RequesterName: "Pengaju", CreatedAt: now, EmptyConfirmedAt: &now, EmptyConfirmerName: "Gudang", ApprovedAt: &now, ApproverName: "Penyetuju", WeighedAt: &now, EmptyWeight: &weight, Returns: []visits.LoadReturn{{LoadID: 1, Qty: 100}}}, Loads: []visits.Load{{ID: 1, Qty: 100, Unit: "Karton", CreatedAt: now, UpdatedAt: now}}}}
+	data, err := buildWorkbook(rows, nil, nil, time.UTC)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := excelize.OpenReader(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	for _, check := range []struct{ sheet, cell, want string }{{"Kunjungan", "Q2", "cancelled"}, {"Kunjungan", "S2", "Satpam masuk"}, {"Kunjungan", "T2", "Pesanan batal"}, {"Kunjungan", "AD2", "4000"}, {"Muatan", "G2", "100"}, {"Muatan", "K2", "100"}, {"Muatan", "L2", "0"}} {
+		got, err := f.GetCellValue(check.sheet, check.cell)
+		if err != nil || got != check.want {
+			t.Fatalf("%s %s got=%s want=%s err=%v", check.sheet, check.cell, got, check.want, err)
+		}
+	}
+}

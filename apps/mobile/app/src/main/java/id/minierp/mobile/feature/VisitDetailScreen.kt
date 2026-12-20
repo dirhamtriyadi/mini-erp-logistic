@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
 import id.minierp.mobile.core.model.Visit
+import id.minierp.mobile.core.model.canExit
 import id.minierp.mobile.core.ui.*
 import org.json.JSONObject
 
@@ -43,7 +44,7 @@ fun DetailScreen(vm: OperationsViewModel, state: OperationsState, modifier: Modi
                 StatusPill(visit.status)
             }
         }
-        FormSection("Progres kunjungan") {
+        if (visit.cancellation == null) FormSection("Progres kunjungan") {
             ProgressStep("Registrasi", true)
             ProgressStep("Antri muat", visit.status != "registered")
             ProgressStep("Proses muat", visit.status !in listOf("registered", "queued"))
@@ -52,12 +53,14 @@ fun DetailScreen(vm: OperationsViewModel, state: OperationsState, modifier: Modi
             ProgressStep("Menunggu keluar", visit.status in listOf("waiting_exit", "exited"))
             ProgressStep("Kendaraan keluar", visit.gate_out != null)
         }
-        if (state.user?.phone == visit.phone && visit.phone.isNotBlank()) FormSection("QR kunjungan", "Tunjukkan QR ini kepada petugas saat proses muat, timbang, dan keluar.") { QRCode(visit.id) }
+        FormSection("QR kendaraan tetap", "Gunakan QR yang sama pada kunjungan berikutnya.") { QRCode(JSONObject().put(if (visit.vehicle.qr_code != null) "vehicle_id" else "id", visit.vehicle.qr_code ?: visit.id).toString()) }
+        visit.gate_entry?.let { FormSection("Kendaraan masuk") { InfoRow("Satpam", it.user_name); InfoRow("Waktu", it.created_at) } }
+        CancellationSection(vm, state, visit)
         FormSection("Data muatan", "${visit.loads.orEmpty().size} jenis muatan") {
             if (visit.loads.isNullOrEmpty()) Text("Belum ada muatan yang dicatat.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             visit.loads.orEmpty().forEach { load -> InfoRow(load.item.name, "${load.qty} ${load.unit}", Icons.Outlined.Inventory2) }
         }
-        visit.weighing?.let { weighing -> FormSection("Hasil timbang") {
+        visit.weighing?.let { weighing -> FormSection(if (visit.cancellation != null) "Timbang sebelum pembatalan" else "Hasil timbang") {
             InfoRow("Berat kosong", "${weighing.empty_weight} kg")
             InfoRow("Berat isi", "${weighing.loaded_weight} kg")
             HorizontalDivider()
@@ -82,14 +85,14 @@ private fun ProgressStep(label: String, complete: Boolean) {
 
 @Composable
 private fun GateSection(vm: OperationsViewModel, state: OperationsState, visit: Visit) {
-    val ready = visit.status in listOf("weighed", "waiting_exit") && visit.weighing != null && visit.loads.orEmpty().isNotEmpty()
+    val ready = visit.canExit()
     val exited = visit.status == "exited"
     val colors = MaterialTheme.colorScheme
     Card(colors = CardDefaults.cardColors(containerColor = if (ready || exited) colors.primaryContainer else colors.errorContainer, contentColor = if (ready || exited) colors.onPrimaryContainer else colors.onErrorContainer)) {
         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(if (ready || exited) Icons.Outlined.VerifiedUser else Icons.Outlined.ErrorOutline, null, Modifier.size(32.dp))
             Text(if (ready) "IZIN KELUAR" else if (exited) "SUDAH KELUAR" else "BELUM BOLEH KELUAR", style = MaterialTheme.typography.titleLarge)
-            Text(if (ready) "Registrasi, muatan, dan timbang sudah lengkap." else if (exited) "Kendaraan sudah tercatat keluar dari area." else "Selesaikan proses muat dan timbang sebelum kendaraan keluar.", style = MaterialTheme.typography.bodyMedium)
+            Text(if (visit.cancellation != null) (if (ready) "Pembatalan disetujui. Kendaraan boleh keluar tanpa muatan." else if (exited) "Kendaraan batal sudah keluar." else "Selesaikan pemeriksaan kosong, persetujuan, dan syarat timbang pembatalan.") else if (ready) "Registrasi, muatan, dan timbang sudah lengkap." else if (exited) "Kendaraan sudah tercatat keluar dari area." else "Selesaikan proses muat dan timbang sebelum kendaraan keluar.", style = MaterialTheme.typography.bodyMedium)
         }
     }
     var confirm by remember { mutableStateOf(false) }
@@ -98,14 +101,14 @@ private fun GateSection(vm: OperationsViewModel, state: OperationsState, visit: 
 }
 
 @Composable
-private fun QRCode(id: String) {
-    val bitmap = remember(id) {
-        val matrix = MultiFormatWriter().encode(JSONObject().put("id", id).toString(), BarcodeFormat.QR_CODE, 400, 400)
+internal fun QRCode(payload: String) {
+    val bitmap = remember(payload) {
+        val matrix = MultiFormatWriter().encode(payload, BarcodeFormat.QR_CODE, 400, 400)
         Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888).apply {
             for (y in 0 until 400) for (x in 0 until 400) setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
         }
     }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Image(bitmap.asImageBitmap(), contentDescription = "QR kunjungan", modifier = Modifier.sizeIn(maxWidth = 240.dp, maxHeight = 240.dp).aspectRatio(1f).background(Color.White))
+        Image(bitmap.asImageBitmap(), contentDescription = "QR kendaraan tetap", modifier = Modifier.sizeIn(maxWidth = 240.dp, maxHeight = 240.dp).aspectRatio(1f).background(Color.White))
     }
 }

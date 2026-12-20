@@ -27,8 +27,8 @@ func buildWorkbook(rows []visits.Visit, revisions []ReportRevision, events []vis
 		}
 	}
 	data := map[string][][]any{
-		"Kunjungan": {{"ID kunjungan", "Antrian", "Nopol", "Supir", "No HP", "Ekspedisi", "Status", "Daftar (WIB)", "Kosong (kg)", "Isi (kg)", "Netto (kg)", "Timbang (WIB)", "Petugas timbang ID", "Keluar (WIB)", "Satpam ID", "Nama satpam"}},
-		"Muatan":    {{"ID kunjungan", "Antrian", "Nopol", "ID muatan", "Kode barang", "Nama barang", "Qty", "Satuan", "Dibuat (WIB)", "Diperbarui (WIB)"}},
+		"Kunjungan": {{"ID kunjungan", "Antrian", "Nopol", "Supir", "No HP", "Ekspedisi", "Status", "Daftar (WIB)", "Kosong (kg)", "Isi (kg)", "Netto (kg)", "Timbang (WIB)", "Petugas timbang ID", "Keluar (WIB)", "Satpam ID", "Nama satpam", "Hasil kunjungan", "Masuk (WIB)", "Satpam masuk", "Alasan batal", "Pengaju", "Pengajuan (WIB)", "Konfirmasi kosong", "Petugas pemeriksaan", "Catatan pemeriksaan", "Persetujuan (WIB)", "Penyetuju", "Catatan persetujuan", "Pengecualian timbang", "Timbang kosong batal (kg)", "Petugas timbang batal", "Timbang batal (WIB)"}},
+		"Muatan":    {{"ID kunjungan", "Antrian", "Nopol", "ID muatan", "Kode barang", "Nama barang", "Qty", "Satuan", "Dibuat (WIB)", "Diperbarui (WIB)", "Qty dikembalikan", "Qty keluar"}},
 		"Revisi":    {{"ID kunjungan", "Antrian", "ID revisi", "ID muatan", "Barang", "Satuan", "Qty lama", "Qty baru", "Petugas ID", "Nama petugas", "Alasan", "Tanggal (WIB)"}},
 		"Riwayat":   {{"ID kunjungan", "Antrian", "ID aktivitas", "Aktor", "Aktivitas", "Tanggal (WIB)"}},
 	}
@@ -43,9 +43,31 @@ func buildWorkbook(rows []visits.Visit, revisions []ReportRevision, events []vis
 		if g := v.GateOut; g != nil {
 			line[13], line[14], line[15] = date(g.CreatedAt), g.UserID, g.UserName
 		}
+		extra := make([]any, 16)
+		extra[0] = v.Outcome
+		if g := v.GateEntry; g != nil {
+			extra[1], extra[2] = date(g.CreatedAt), g.UserName
+		}
+		returned := map[uint]float64{}
+		if c := v.Cancellation; c != nil {
+			extra[3], extra[4], extra[5] = c.Reason, c.RequesterName, date(c.CreatedAt)
+			if c.EmptyConfirmedAt != nil {
+				extra[6], extra[7], extra[8] = date(*c.EmptyConfirmedAt), c.EmptyConfirmerName, c.EmptyNote
+			}
+			if c.ApprovedAt != nil {
+				extra[9], extra[10], extra[11], extra[12] = date(*c.ApprovedAt), c.ApproverName, c.ApprovalNote, c.WaiveWeighing
+			}
+			if c.WeighedAt != nil && c.EmptyWeight != nil {
+				extra[13], extra[14], extra[15] = *c.EmptyWeight, c.WeigherName, date(*c.WeighedAt)
+			}
+			for _, r := range c.Returns {
+				returned[r.LoadID] = r.Qty
+			}
+		}
+		line = append(line, extra...)
 		data["Kunjungan"] = append(data["Kunjungan"], line)
 		for _, l := range v.Loads {
-			data["Muatan"] = append(data["Muatan"], []any{v.ID, v.QueueNumber, v.Vehicle.Plate, l.ID, l.Item.Code, l.Item.Name, l.Qty, l.Unit, date(l.CreatedAt), date(l.UpdatedAt)})
+			data["Muatan"] = append(data["Muatan"], []any{v.ID, v.QueueNumber, v.Vehicle.Plate, l.ID, l.Item.Code, l.Item.Name, l.Qty, l.Unit, date(l.CreatedAt), date(l.UpdatedAt), returned[l.ID], shipped(v, l, returned[l.ID])})
 		}
 	}
 	for _, r := range revisions {
@@ -65,7 +87,7 @@ func buildWorkbook(rows []visits.Visit, revisions []ReportRevision, events []vis
 				return nil, err
 			}
 		}
-		if err := f.SetColWidth(name, "A", "P", 22); err != nil {
+		if err := f.SetColWidth(name, "A", "AF", 22); err != nil {
 			return nil, err
 		}
 	}
@@ -74,4 +96,11 @@ func buildWorkbook(rows []visits.Visit, revisions []ReportRevision, events []vis
 		return nil, err
 	}
 	return buf.Bytes(), nil
+}
+
+func shipped(v visits.Visit, l visits.Load, returned float64) float64 {
+	if v.Status != visits.Exited || v.Outcome == "cancelled" {
+		return 0
+	}
+	return l.Qty - returned
 }

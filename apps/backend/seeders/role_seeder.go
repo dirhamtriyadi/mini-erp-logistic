@@ -13,10 +13,10 @@ func RoleSeeder(db *gorm.DB) error {
 		Name string
 		Keys []string
 	}{
-		{"admin", []string{"users.reset_password", "trash.read", "trash.restore", "trash.purge", "whatsapp.manage", "dashboard.read", "reports.export", "items.read", "items.manage", "expeditions.read", "expeditions.manage", "visits.read", "loads.start", "loads.add", "loads.revise", "loads.complete", "weighings.create", "gate_out.create", "audit.read", "access.manage"}},
-		{"gudang", []string{"items.read", "expeditions.read", "visits.read", "loads.start", "loads.add", "loads.revise", "loads.complete"}},
-		{"timbang", []string{"items.read", "expeditions.read", "visits.read", "weighings.create"}},
-		{"satpam", []string{"items.read", "expeditions.read", "visits.read", "gate_out.create"}},
+		{"admin", []string{"vehicles.read", "vehicles.manage", "gate_in.create", "visits.cancel.request", "visits.cancel.confirm_empty", "visits.cancel.approve", "visits.cancel.waive_weighing", "users.reset_password", "trash.read", "trash.restore", "trash.purge", "whatsapp.manage", "dashboard.read", "reports.export", "items.read", "items.manage", "expeditions.read", "expeditions.manage", "visits.read", "loads.start", "loads.add", "loads.revise", "loads.complete", "weighings.create", "gate_out.create", "audit.read", "access.manage"}},
+		{"gudang", []string{"vehicles.read", "visits.cancel.request", "visits.cancel.confirm_empty", "items.read", "expeditions.read", "visits.read", "loads.start", "loads.add", "loads.revise", "loads.complete"}},
+		{"timbang", []string{"vehicles.read", "items.read", "expeditions.read", "visits.read", "weighings.create"}},
+		{"satpam", []string{"vehicles.read", "vehicles.manage", "gate_in.create", "visits.cancel.request", "items.read", "expeditions.read", "visits.read", "gate_out.create"}},
 		{"driver", []string{"items.read", "expeditions.read", "visits.read.own", "visits.create"}},
 	}
 	for _, entry := range defaults {

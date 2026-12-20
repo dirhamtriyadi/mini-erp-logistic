@@ -37,8 +37,14 @@ func TestDriverContactSessionPostgres(t *testing.T) {
 		return session
 	}
 	first := enter("0812-3456-7890")
+	var vehicle visits.Vehicle
+	if err := json.Unmarshal(c.request("POST", "/vehicles", first.Token, gin.H{"plate": "B1234XYZ", "driver_name": "Supir Kontak", "expedition_id": expedition.ID}, 201), &vehicle); err != nil {
+		t.Fatal(err)
+	}
+	c.request("POST", "/visits", first.Token, gin.H{}, 410)
+	c.request("POST", "/vehicles/"+vehicle.QRCode+"/entry", first.Token, gin.H{}, 403)
 	var visit visits.Visit
-	if err := json.Unmarshal(c.request("POST", "/visits", first.Token, gin.H{"plate": "B1234XYZ", "driver_name": "Supir Kontak", "expedition_id": expedition.ID}, 201), &visit); err != nil {
+	if err := json.Unmarshal(c.request("POST", "/vehicles/"+vehicle.QRCode+"/entry", admin, gin.H{"driver_name": "Supir Kontak", "phone": phone, "expedition_id": expedition.ID}, 201), &visit); err != nil {
 		t.Fatal(err)
 	}
 	if visit.Phone != phone || visit.DriverSessionID == nil || *visit.DriverSessionID != first.User.DriverSessionID {
@@ -47,6 +53,8 @@ func TestDriverContactSessionPostgres(t *testing.T) {
 	c.request("GET", "/visits/"+visit.ID, first.Token, nil, 200)
 	c.request("GET", "/visits/"+visit.ID, admin, nil, 200)
 	second := enter("6281234567890")
+	c.request("GET", "/vehicles/"+vehicle.QRCode, second.Token, nil, 404)
+	c.request("POST", "/vehicles", second.Token, gin.H{"plate": "B1234XYZ", "driver_name": "Another", "expedition_id": expedition.ID}, 409)
 	if first.User.DriverSessionID == second.User.DriverSessionID {
 		t.Fatal("same phone reused a session")
 	}
@@ -83,7 +91,7 @@ func TestDriverContactSessionPostgres(t *testing.T) {
 		t.Fatal("contact entry created a user account")
 	}
 	var event audit.ActivityLog
-	if err := db.Where("resource='visits' AND resource_id=? AND action='insert'", visit.ID).First(&event).Error; err != nil {
+	if err := db.Where("resource='vehicles' AND resource_id=? AND action='insert'", fmt.Sprint(vehicle.ID)).First(&event).Error; err != nil {
 		t.Fatal(err)
 	}
 	if event.ActorID != nil || event.ActorName != "driver-session:"+first.User.DriverSessionID {
@@ -100,7 +108,7 @@ func TestDriverContactSessionPostgres(t *testing.T) {
 	var defaults identity.AuthDefault
 	db.First(&defaults, "method = ?", "driver_contact")
 	var permissions []identity.Permission
-	db.Where("key IN ?", []string{"visits.read", "access.manage", "gate_out.create"}).Find(&permissions)
+	db.Where("key IN ?", []string{"visits.read", "access.manage", "gate_out.create", "vehicles.manage", "gate_in.create", "visits.cancel.approve"}).Find(&permissions)
 	for _, p := range permissions {
 		if err := db.Create(&identity.RolePermission{RoleID: defaults.RoleID, PermissionID: p.ID}).Error; err != nil {
 			t.Fatal(err)
@@ -110,7 +118,7 @@ func TestDriverContactSessionPostgres(t *testing.T) {
 	if err := json.Unmarshal(c.request("GET", "/me", third.Token, nil, 200), &principal); err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{"visits.read", "access.manage", "gate_out.create"} {
+	for _, key := range []string{"visits.read", "access.manage", "gate_out.create", "vehicles.manage", "gate_in.create", "visits.cancel.approve"} {
 		if principal.Can(key) {
 			t.Fatalf("public contact acquired staff permission %s", key)
 		}
@@ -121,7 +129,7 @@ func TestDriverContactSessionPostgres(t *testing.T) {
 	if err := db.Exec("DELETE FROM role_permissions WHERE role_id=? AND permission_id=?", defaults.RoleID, create.ID).Error; err != nil {
 		t.Fatal(err)
 	}
-	c.request("POST", "/visits", third.Token, gin.H{"plate": "B5678XYZ", "driver_name": "Supir", "expedition_id": expedition.ID}, 403)
+	c.request("POST", "/vehicles", third.Token, gin.H{"plate": "B5678XYZ", "driver_name": "Supir", "expedition_id": expedition.ID}, 403)
 	c.request("POST", "/auth/driver/contact", "", gin.H{"phone": phone}, 403)
 	c.request("GET", fmt.Sprintf("/admin/users/%d", 1), admin, nil, 200)
 }

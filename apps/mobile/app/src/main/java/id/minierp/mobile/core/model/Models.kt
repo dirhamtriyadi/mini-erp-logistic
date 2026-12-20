@@ -19,7 +19,13 @@ data class Item(val id: Long, val name: String, val unit: String)
 
 data class Expedition(val id: Long, val name: String)
 
-data class Vehicle(val plate: String)
+data class Vehicle(val plate: String, val qr_code: String? = null)
+data class VehicleIdentity(val id: Long, val qr_code: String, val plate: String, val driver_name: String, val phone: String, val expedition_id: Long?, val expedition: Expedition?)
+data class ActiveVisitSummary(val id: String, val queue_number: String, val status: String)
+data class VehicleLookup(val vehicle: VehicleIdentity, val active_visit: ActiveVisitSummary?, val last_visit_id: String)
+data class GateEntry(val user_name: String, val created_at: String)
+data class LoadReturn(val load_id: Long, val qty: Double)
+data class Cancellation(val reason: String, val requester_name: String, val created_at: String, val empty_confirmed_at: String?, val empty_confirmer_name: String, val empty_note: String, val approved_at: String?, val approver_name: String, val approval_note: String, val waive_weighing: Boolean, val weighed_at: String?, val empty_weight: Double?, val weigher_name: String, val returns: List<LoadReturn>?)
 
 data class Load(val id: Long, val item: Item, val qty: Double, val unit: String)
 
@@ -38,6 +44,10 @@ data class Visit(
     val loads: List<Load>?,
     val weighing: Weighing?,
     val gate_out: GateOut?,
+    val gate_entry: GateEntry? = null,
+    val cancellation: Cancellation? = null,
+    val cancellation_weighing_required: Boolean = true,
+    val outcome: String? = null,
 )
 
 data class VisitPage(val data: List<Visit>, val total: Int, val page: Int)
@@ -51,6 +61,8 @@ val statusLabels =
         "weighed" to "Selesai timbang",
         "waiting_exit" to "Menunggu keluar",
         "exited" to "Keluar",
+        "cancel_requested" to "Pengajuan batal muat",
+        "cancelled_waiting_exit" to "Batal · menunggu keluar",
     )
 
 data class PageMeta(
@@ -68,3 +80,9 @@ data class ApiResponse<T>(
     val data: T,
     val meta: PageMeta?,
 )
+
+fun Visit.canExit(): Boolean {
+    val c = cancellation
+    if (status == "cancelled_waiting_exit") return c?.approved_at != null && c.empty_confirmed_at != null && (c.weighed_at != null || (c.waive_weighing && !cancellation_weighing_required))
+    return status in listOf("weighed", "waiting_exit") && weighing != null && !loads.isNullOrEmpty()
+}

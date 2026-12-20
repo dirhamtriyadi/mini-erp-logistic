@@ -59,8 +59,11 @@ phone = "+628" + str(int(suffix, 16)).zfill(10)
 assert request("/auth/otp/request", {}, expected=410)["error"]["code"] == "GONE"
 assert request("/auth/otp/verify", {}, expected=410)["error"]["code"] == "GONE"
 driver = request("/auth/driver/contact", {"phone": phone})["token"]
-visit = request("/visits", {"plate": "B" + suffix, "driver_name": "Ahmad",
+vehicle = request("/vehicles", {"plate": "B" + suffix, "driver_name": "Ahmad",
                           "expedition_id": expedition["id"]}, driver, expected=201)
+entry = {"driver_name": "Ahmad", "phone": phone, "expedition_id": expedition["id"], "previous_visit_id": ""}
+visit = request("/vehicles/" + vehicle["qr_code"] + "/entry", entry, staff["satpam"], expected=201)
+assert request("/vehicles/" + vehicle["qr_code"] + "/entry", entry, staff["satpam"])["id"] == visit["id"]
 path = "/visits/" + visit["id"]
 request(path + "/exit", {}, staff["satpam"], expected=409)
 request(path + "/start", {}, staff["satpam"], expected=403)
@@ -77,6 +80,21 @@ visit = request(path + "/exit", {}, staff["satpam"])
 assert visit["status"] == "exited" and visit["gate_out"]["user_id"] > 0
 assert visit["gate_out"]["user_name"] == "satpam"
 request(path + "/exit", {}, staff["satpam"], expected=409)
+
+# Same permanent QR, new transaction. Cancellation still requires physical gate out.
+entry["previous_visit_id"] = visit["id"]
+second = request("/vehicles/" + vehicle["qr_code"] + "/entry", entry, staff["satpam"], expected=201)
+assert second["id"] != visit["id"] and second["vehicle"]["qr_code"] == vehicle["qr_code"]
+cancel_path = "/visits/" + second["id"]
+request(cancel_path + "/cancellation", {"reason": "Pesanan dibatalkan"}, staff["satpam"])
+request(cancel_path + "/cancellation/confirm-empty", {"note": "Kendaraan diperiksa kosong", "empty_confirmed": True, "returns": []}, staff["gudang"])
+request(cancel_path + "/cancellation/approve", {"note": "Pembatalan disetujui"}, admin)
+request(cancel_path + "/exit", {}, staff["satpam"], expected=409)
+request(cancel_path + "/cancellation/weigh", {"weight": 4000.125}, staff["timbang"])
+cancelled = request(cancel_path + "/exit", {}, staff["satpam"])
+assert cancelled["outcome"] == "cancelled" and cancelled["gate_out"]["mode"] == "cancelled"
+request("/vehicles/" + vehicle["qr_code"] + "/entry", entry, staff["satpam"], expected=409)
+
 audit = request(path + "/revisions", token=admin)
 assert len(audit["data"]) == 1 and audit["data"][0]["old_qty"] == 100
 assert request("/admin/dashboard", token=admin)["counts"]["exited"] >= 1

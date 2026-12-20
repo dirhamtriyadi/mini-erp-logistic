@@ -42,7 +42,7 @@ func (v Visits) Register(in Register, phone string, driverSession ...string) (Vi
 		if err := tx.Where("plate = ?", plate).First(&vehicle).Error; err != nil {
 			return err
 		}
-		result = Visit{ID: uuid.NewString(), VehicleID: vehicle.ID, DriverName: strings.TrimSpace(in.DriverName), Phone: phone, ExpeditionID: in.ExpeditionID, Status: Registered}
+		result = Visit{ID: uuid.NewString(), VehicleID: vehicle.ID, DriverName: strings.TrimSpace(in.DriverName), Phone: phone, ExpeditionID: in.ExpeditionID, Status: Registered, PlateAtEntry: plate, ExpeditionNameAtEntry: expedition.Name}
 		if len(driverSession) > 0 && driverSession[0] != "" {
 			result.DriverSessionID = &driverSession[0]
 		}
@@ -69,7 +69,7 @@ func (v Visits) Register(in Register, phone string, driverSession ...string) (Vi
 
 func (v Visits) Get(id string) (Visit, error) {
 	var visit Visit
-	err := v.DB.Preload("Vehicle").Preload("Expedition", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Loads.Item", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Weighing").Preload("GateOut").First(&visit, "id = ?", id).Error
+	err := v.DB.Preload("Vehicle").Preload("Expedition", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Loads.Item", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Weighing").Preload("GateOut").Preload("GateEntry").Preload("Cancellation.Returns").First(&visit, "id = ?", id).Error
 	return visit, err
 }
 
@@ -167,6 +167,9 @@ func (v Visits) Weigh(id string, user uint, empty, loaded float64) error {
 
 func (v Visits) Exit(id string, user uint) error {
 	return v.mutate(id, user, "exited", func(tx *gorm.DB, visit *Visit) error {
+		if visit.Status == CancelWaitingExit {
+			return v.exitCancelled(tx, visit, user)
+		}
 		if visit.Status == Weighed {
 			if err := tx.Model(visit).Update("status", WaitingExit).Error; err != nil {
 				return err
@@ -196,6 +199,6 @@ func (v Visits) Exit(id string, user uint) error {
 		if err := tx.Create(&GateOut{VisitID: id, UserID: user, UserName: actor.Name}).Error; err != nil {
 			return err
 		}
-		return tx.Model(visit).Update("status", Exited).Error
+		return tx.Model(visit).Updates(map[string]any{"status": Exited, "outcome": "completed"}).Error
 	})
 }

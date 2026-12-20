@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { api, apiAll, type Visit } from "@/lib/api";
+import { api, apiAll, type VehicleIdentity } from "@/lib/api";
 import { can, type Principal } from "@/lib/access";
 import type { Expedition } from "./catalog";
 import { FormError } from "@/features/access/form-parts";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 const schema = z.object({
+  phone: z.string().trim().min(8, "Nomor kontak wajib diisi").max(32),
   plate: z
     .string()
     .trim()
@@ -30,10 +31,17 @@ export default function Registration({ user }: { user: Principal }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [version, setVersion] = useState(0);
-  const permitted = can(user, "visits.create") && !!user.phone;
+  const permitted =
+    can(user, "vehicles.manage") ||
+    (can(user, "visits.create") && !!user.phone);
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { plate: "", driver_name: "", expedition_id: "" },
+    defaultValues: {
+      plate: "",
+      driver_name: "",
+      expedition_id: "",
+      phone: user.phone || "",
+    },
   });
   useEffect(() => {
     if (!permitted) return;
@@ -66,7 +74,8 @@ export default function Registration({ user }: { user: Principal }) {
       <CardHeader>
         <CardTitle>Registrasi kendaraan</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Nomor HP untuk dihubungi satpam: {user.phone}
+          QR tetap untuk kendaraan ini. Antrian dibuat saat satpam mengonfirmasi
+          masuk.
         </p>
       </CardHeader>
       <CardContent>
@@ -75,12 +84,12 @@ export default function Registration({ user }: { user: Principal }) {
           onSubmit={form.handleSubmit(async (values) => {
             setError("");
             try {
-              const visit = await api<Visit>("/visits", {
+              const visit = await api<VehicleIdentity>("/vehicles", {
                 ...values,
                 plate: values.plate.toUpperCase(),
                 expedition_id: Number(values.expedition_id),
               });
-              router.push(`/admin/operations/${visit.id}`);
+              router.push(`/admin/vehicles/${visit.qr_code}`);
             } catch (e) {
               setError((e as Error).message);
             }
@@ -95,6 +104,17 @@ export default function Registration({ user }: { user: Principal }) {
             </span>
           </label>
           <label>
+            Nomor kontak supir
+            <Input
+              {...form.register("phone")}
+              readOnly={!!user.driver_session_id}
+              inputMode="tel"
+            />
+            <span className="text-destructive">
+              {form.formState.errors.phone?.message}
+            </span>
+          </label>
+          <label>
             Nama supir
             <Input {...form.register("driver_name")} />
             <span className="text-destructive">
@@ -103,7 +123,11 @@ export default function Registration({ user }: { user: Principal }) {
           </label>
           <label>
             Ekspedisi
-            <select {...form.register("expedition_id")} disabled={loading}>
+            <select
+              aria-label="Ekspedisi"
+              {...form.register("expedition_id")}
+              disabled={loading}
+            >
               <option value="">Pilih ekspedisi</option>
               {expeditions.map((e) => (
                 <option key={e.id} value={e.id}>
@@ -139,7 +163,7 @@ export default function Registration({ user }: { user: Principal }) {
           >
             {form.formState.isSubmitting
               ? "Mendaftarkan…"
-              : "Daftar dan buat QR"}
+              : "Daftar dan buat QR tetap"}
           </Button>
         </form>
       </CardContent>

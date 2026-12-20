@@ -42,13 +42,22 @@ interface LogisticsApi {
 
     @GET("api/v1/visits/{id}") suspend fun visit(@Path("id") id: String): ApiResponse<Visit>
 
-    @POST("api/v1/visits")
-    suspend fun register(@Body body: Map<String, @JvmSuppressWildcards Any>): ApiResponse<Visit>
+    @POST("api/v1/vehicles")
+    suspend fun register(@Body body: Map<String, @JvmSuppressWildcards Any>): ApiResponse<VehicleIdentity>
+
+    @GET("api/v1/vehicles")
+    suspend fun vehicles(@Query("q") query: String = "", @Query("page") page: Int = 1): ApiResponse<List<VehicleIdentity>>
+
+    @GET("api/v1/vehicles/{qr}")
+    suspend fun vehicle(@Path("qr") qr: String): ApiResponse<VehicleLookup>
+
+    @POST("api/v1/vehicles/{qr}/entry")
+    suspend fun entry(@Path("qr") qr: String, @Body body: Map<String, @JvmSuppressWildcards Any>): ApiResponse<Visit>
 
     @POST("api/v1/visits/{id}/{action}")
     suspend fun action(
         @Path("id") id: String,
-        @Path("action") action: String,
+        @Path(value = "action", encoded = true) action: String,
         @Body body: Map<String, @JvmSuppressWildcards Any>,
     ): ApiResponse<JsonObject>
 

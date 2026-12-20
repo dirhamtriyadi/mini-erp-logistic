@@ -115,13 +115,13 @@ APK debug di CI tersedia sebagai artifact. QR scanner memakai Google Play servic
 
 Seluruh alur dapat dijalankan melalui web. Pilih **Driver** untuk mengisi nomor kontak dan registrasi tanpa OTP; petugas menggunakan menu **Operasional** untuk proses muat, timbang, dan gate out. Android adalah pendamping lapangan dengan data dan API yang sama.
 
-1. Driver: isi nomor HP kontak tanpa OTP → pilih ekspedisi → daftar kendaraan → nomor antrian dan QR.
+1. Driver: isi nomor HP kontak tanpa OTP → pilih ekspedisi → daftar kendaraan → QR tetap. Satpam scan → konfirmasi masuk → antrian baru.
 2. Gudang: cari antrian → mulai muat → pilih barang/satuan otomatis → input qty → revisi dengan alasan → selesai muat.
 3. Timbangan: scan QR → input kosong/isi → netto dihitung backend.
-4. Satpam: scan QR → verifikasi data → indikator hijau → konfirmasi kendaraan keluar.
+4. Satpam: scan QR tetap → buka kunjungan aktif → verifikasi data → indikator hijau → konfirmasi kendaraan keluar. Kunjungan berikutnya memakai QR yang sama.
 5. Admin: monitoring, filter nopol/status, pagination, grafik tujuh hari, master barang/ekspedisi/akun, detail dan audit, ekspor Excel, role dinamis, direct permission user, ganti password, dan audit aktivitas sistem.
 
-Login supir tidak memakai OTP. Nomor HP hanya menjadi kontak untuk satpam; sesi supir hanya dapat melihat kunjungan yang dibuatnya. Default `OTP_PROVIDER=disabled`. Lihat [panduan registrasi supir](docs/driver-contact.md).
+Login supir tidak memakai OTP. Nomor HP hanya menjadi kontak untuk satpam; sesi supir hanya dapat melihat kunjungan yang dibuatnya. Default `OTP_PROVIDER=disabled`. Lihat [panduan registrasi supir](docs/driver-contact.md) dan [QR tetap, gate-in, pembatalan](docs/permanent-qr-gate.md).
 
 ## Pengujian
 

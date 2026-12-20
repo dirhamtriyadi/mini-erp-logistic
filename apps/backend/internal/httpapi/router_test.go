@@ -168,8 +168,11 @@ func TestOwnershipAndOTPPostgres(t *testing.T) {
 		t.Fatal("ownership leaked")
 	}
 	c.request("POST", "/visits/"+visit.ID+"/exit", token, gin.H{}, 403)
-	var own visits.Visit
-	json.Unmarshal(c.request("POST", "/visits", token, gin.H{"plate": "B5678AA", "driver_name": "Own Driver", "expedition_id": exp.ID}, 201), &own)
+	c.request("POST", "/visits", token, gin.H{"plate": "B5678AA", "driver_name": "Own Driver", "expedition_id": exp.ID}, 410)
+	own, err := (visits.Visits{DB: db}).Register(visits.Register{Plate: "B5678AA", DriverName: "Own Driver", ExpeditionID: exp.ID}, user.Phone)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if own.Phone != user.Phone {
 		t.Fatal("unverified phone registered")
 	}

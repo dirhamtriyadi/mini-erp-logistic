@@ -14,6 +14,7 @@ export default async function AdminPage({
       "trash",
       "operations",
       "registration",
+      "vehicles",
       "users",
       "roles",
       "master",
@@ -30,7 +31,7 @@ export default async function AdminPage({
     /^[1-9]\d*$/.test(id) &&
     action === "edit";
   const operation =
-    section === "operations" &&
+    ["operations", "vehicles"].includes(section) &&
     segments.length === 2 &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
   if (!list && !create && !edit && !operation) notFound();

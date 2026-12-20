@@ -2,6 +2,7 @@ package database_test
 
 import (
 	"mini-erp/backend/internal/modules/identity"
+	"mini-erp/backend/internal/modules/visits"
 	"mini-erp/backend/internal/platform/database"
 	"mini-erp/backend/internal/testutil"
 	"mini-erp/backend/migrations"
@@ -110,5 +111,59 @@ func TestDriverContactUpgradePreservesExistingData(t *testing.T) {
 	}
 	if count != 1 {
 		t.Fatal("upgrade reassigned or lost historical visits")
+	}
+}
+
+func TestVehicleIdentityUpgradeBackfillsWithoutInventingGateEntry(t *testing.T) {
+	db := testutil.Database(t)
+	if err := db.Exec("CREATE TABLE schema_migrations(version TEXT PRIMARY KEY)").Error; err != nil {
+		t.Fatal(err)
+	}
+	entries, _ := migrations.Files.ReadDir(".")
+	for _, entry := range entries {
+		if entry.IsDir() || entry.Name() >= "010_vehicle_identity_and_cancellation.sql" {
+			continue
+		}
+		sql, err := migrations.Files.ReadFile(entry.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = db.Exec(string(sql)).Error; err != nil {
+			t.Fatal(err)
+		}
+		if err = db.Exec("INSERT INTO schema_migrations(version) VALUES (?)", entry.Name()).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := seeders.Run(db, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec(`INSERT INTO expeditions(id,name) VALUES (100,'Legacy expedition'); INSERT INTO vehicles(id,plate) VALUES (100,'B100OLD'); INSERT INTO visits(id,vehicle_id,driver_name,phone,expedition_id,status) VALUES ('00000000-0000-4000-8000-000000000010',100,'Supir lama','+6281234567890',100,'waiting_exit')`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Migrate(db); err != nil {
+		t.Fatal(err)
+	}
+	var vehicle visits.Vehicle
+	if err := db.First(&vehicle, 100).Error; err != nil {
+		t.Fatal(err)
+	}
+	if vehicle.QRCode == "" || vehicle.DriverName != "Supir lama" {
+		t.Fatal("vehicle identity not backfilled")
+	}
+	v, err := (visits.Visits{DB: db}).Get("00000000-0000-4000-8000-000000000010")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.PlateAtEntry != "B100OLD" || v.ExpeditionNameAtEntry != "Legacy expedition" || v.GateEntry != nil || v.Status != visits.WaitingExit {
+		t.Fatal("legacy history modified or invented")
+	}
+	if err = database.Migrate(db); err != nil {
+		t.Fatal(err)
+	}
+	var again visits.Vehicle
+	db.First(&again, 100)
+	if again.QRCode != vehicle.QRCode {
+		t.Fatal("migration rerun changed QR")
 	}
 }

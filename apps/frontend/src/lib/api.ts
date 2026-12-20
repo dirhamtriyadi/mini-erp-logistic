@@ -97,7 +97,11 @@ export type Visit = {
   queue_number: string;
   driver_name: string;
   phone: string;
-  vehicle: { plate: string };
+  vehicle: { plate: string; qr_code?: string };
+  outcome?: string;
+  gate_entry?: { user_name: string; created_at: string };
+  cancellation?: Cancellation;
+  cancellation_weighing_required?: boolean;
   expedition: { name: string };
   status: string;
   created_at: string;
@@ -122,4 +126,59 @@ export const statuses: Record<string, string> = {
   weighed: "Selesai timbang",
   waiting_exit: "Menunggu keluar",
   exited: "Keluar",
+  cancel_requested: "Pengajuan batal muat",
+  cancelled_waiting_exit: "Batal · menunggu keluar",
 };
+
+export type VehicleIdentity = {
+  id: number;
+  qr_code: string;
+  plate: string;
+  driver_name: string;
+  phone: string;
+  expedition_id: number | null;
+  expedition?: { id: number; name: string };
+  created_at: string;
+};
+export type VehicleLookup = {
+  vehicle: VehicleIdentity;
+  active_visit: Pick<Visit, "id" | "queue_number" | "status"> | null;
+  last_visit_id: string;
+};
+export type Cancellation = {
+  reason: string;
+  requester_name: string;
+  created_at: string;
+  empty_confirmed_at?: string;
+  empty_confirmer_name: string;
+  empty_note: string;
+  approved_at?: string;
+  approver_name: string;
+  approval_note: string;
+  waive_weighing: boolean;
+  weighed_at?: string;
+  empty_weight?: number;
+  weigher_name: string;
+  returns?: { load_id: number; qty: number }[];
+};
+export function vehicleQR(vehicle: { qr_code?: string }, legacyId: string) {
+  return JSON.stringify(
+    vehicle.qr_code ? { vehicle_id: vehicle.qr_code } : { id: legacyId },
+  );
+}
+export function canExit(visit: Visit) {
+  if (visit.status === "cancelled_waiting_exit") {
+    const c = visit.cancellation;
+    return !!(
+      c?.approved_at &&
+      c.empty_confirmed_at &&
+      (c.weighed_at ||
+        (c.waive_weighing && visit.cancellation_weighing_required === false))
+    );
+  }
+  return (
+    ["waiting_exit", "weighed"].includes(visit.status) &&
+    !!visit.weighing &&
+    !!visit.loads?.length
+  );
+}

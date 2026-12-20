@@ -3,6 +3,7 @@ x-api-env: &api-env
   DATABASE_URL: postgres://${POSTGRES_USER:-logistics}:${POSTGRES_PASSWORD:?Copy .env.example to .env}@db:5432/${POSTGRES_DB:-logistics}?sslmode=disable
   JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
   APP_ENV: development
+  CANCEL_REQUIRE_WEIGHING: ${CANCEL_REQUIRE_WEIGHING:-true}
   OTP_PROVIDER: ${OTP_PROVIDER:-disabled}
   TRUSTED_PROXIES: ${AUDIT_PROXY_IP:-172.30.250.2}
   API_PUBLIC_ORIGIN: ${API_PUBLIC_ORIGIN:-http://localhost:8080}

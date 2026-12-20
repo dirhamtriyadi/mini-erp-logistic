@@ -389,6 +389,15 @@ definitions:
       name:
         type: string
     type: object
+  internal_modules_visits.ActiveVisitSummary:
+    properties:
+      id:
+        type: string
+      queue_number:
+        type: string
+      status:
+        type: string
+    type: object
   internal_modules_visits.AddLoadInput:
     properties:
       item_id:
@@ -398,6 +407,17 @@ definitions:
     required:
     - item_id
     - qty
+    type: object
+  internal_modules_visits.ApproveInput:
+    properties:
+      note:
+        maxLength: 500
+        minLength: 3
+        type: string
+      waive_weighing:
+        type: boolean
+    required:
+    - note
     type: object
   internal_modules_visits.Audit:
     properties:
@@ -412,12 +432,124 @@ definitions:
       visit_id:
         type: string
     type: object
+  internal_modules_visits.CancelInput:
+    properties:
+      reason:
+        maxLength: 500
+        minLength: 3
+        type: string
+    required:
+    - reason
+    type: object
+  internal_modules_visits.Cancellation:
+    properties:
+      approval_note:
+        type: string
+      approved_at:
+        type: string
+      approved_by:
+        type: integer
+      approver_name:
+        type: string
+      created_at:
+        type: string
+      empty_confirmed_at:
+        type: string
+      empty_confirmed_by:
+        type: integer
+      empty_confirmer_name:
+        type: string
+      empty_note:
+        type: string
+      empty_weight:
+        type: number
+      from_status:
+        type: string
+      id:
+        type: integer
+      reason:
+        type: string
+      requested_by:
+        type: integer
+      requester_name:
+        type: string
+      returns:
+        items:
+          $ref: '#/definitions/internal_modules_visits.LoadReturn'
+        type: array
+      visit_id:
+        type: string
+      waive_weighing:
+        type: boolean
+      weighed_at:
+        type: string
+      weighed_by:
+        type: integer
+      weigher_name:
+        type: string
+    type: object
+  internal_modules_visits.EmptyInput:
+    properties:
+      empty_confirmed:
+        type: boolean
+      note:
+        maxLength: 500
+        minLength: 3
+        type: string
+      returns:
+        items:
+          $ref: '#/definitions/internal_modules_visits.ReturnInput'
+        maxItems: 1000
+        type: array
+    required:
+    - note
+    type: object
+  internal_modules_visits.EmptyWeighInput:
+    properties:
+      weight:
+        type: number
+    required:
+    - weight
+    type: object
+  internal_modules_visits.EntryInput:
+    properties:
+      driver_name:
+        maxLength: 100
+        minLength: 2
+        type: string
+      expedition_id:
+        type: integer
+      phone:
+        maxLength: 32
+        type: string
+      previous_visit_id:
+        type: string
+    required:
+    - driver_name
+    - expedition_id
+    - phone
+    type: object
+  internal_modules_visits.GateEntry:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      user_id:
+        type: integer
+      user_name:
+        type: string
+      visit_id:
+        type: string
+    type: object
   internal_modules_visits.GateOut:
     properties:
       created_at:
         type: string
       id:
         type: integer
+      mode:
+        type: string
       user_id:
         type: integer
       user_name:
@@ -443,6 +575,21 @@ definitions:
         type: string
       visit_id:
         type: string
+    type: object
+  internal_modules_visits.LoadReturn:
+    properties:
+      cancellation_id:
+        type: integer
+      created_at:
+        type: string
+      id:
+        type: integer
+      load_id:
+        type: integer
+      qty:
+        type: number
+      user_id:
+        type: integer
     type: object
   internal_modules_visits.LoadRevision:
     properties:
@@ -478,6 +625,16 @@ definitions:
     - expedition_id
     - plate
     type: object
+  internal_modules_visits.ReturnInput:
+    properties:
+      load_id:
+        type: integer
+      qty:
+        type: number
+    required:
+    - load_id
+    - qty
+    type: object
   internal_modules_visits.ReviseLoadInput:
     properties:
       qty:
@@ -492,13 +649,58 @@ definitions:
     type: object
   internal_modules_visits.Vehicle:
     properties:
+      created_at:
+        type: string
+      driver_name:
+        type: string
+      expedition:
+        $ref: '#/definitions/mini-erp_backend_internal_modules_catalog.Expedition'
+      expedition_id:
+        type: integer
       id:
         type: integer
+      phone:
+        type: string
       plate:
         type: string
+      qr_code:
+        type: string
+    type: object
+  internal_modules_visits.VehicleInput:
+    properties:
+      driver_name:
+        maxLength: 100
+        minLength: 2
+        type: string
+      expedition_id:
+        type: integer
+      phone:
+        maxLength: 32
+        type: string
+      plate:
+        maxLength: 16
+        minLength: 3
+        type: string
+    required:
+    - driver_name
+    - expedition_id
+    - plate
+    type: object
+  internal_modules_visits.VehicleLookup:
+    properties:
+      active_visit:
+        $ref: '#/definitions/internal_modules_visits.ActiveVisitSummary'
+      last_visit_id:
+        type: string
+      vehicle:
+        $ref: '#/definitions/internal_modules_visits.Vehicle'
     type: object
   internal_modules_visits.Visit:
     properties:
+      cancellation:
+        $ref: '#/definitions/internal_modules_visits.Cancellation'
+      cancellation_weighing_required:
+        type: boolean
       created_at:
         type: string
       driver_name:
@@ -509,6 +711,10 @@ definitions:
         $ref: '#/definitions/mini-erp_backend_internal_modules_catalog.Expedition'
       expedition_id:
         type: integer
+      expedition_name_at_entry:
+        type: string
+      gate_entry:
+        $ref: '#/definitions/internal_modules_visits.GateEntry'
       gate_out:
         $ref: '#/definitions/internal_modules_visits.GateOut'
       id:
@@ -517,7 +723,11 @@ definitions:
         items:
           $ref: '#/definitions/internal_modules_visits.Load'
         type: array
+      outcome:
+        type: string
       phone:
+        type: string
+      plate_at_entry:
         type: string
       queue_number:
         type: string
@@ -3467,6 +3677,247 @@ paths:
       summary: changePassword
       tags:
       - Authentication
+  /api/v1/vehicles:
+    get:
+      parameters:
+      - default: 1
+        description: Page
+        in: query
+        name: page
+        type: integer
+      - default: 50
+        description: Page size
+        in: query
+        name: per_page
+        type: integer
+      - description: Plate or driver search
+        in: query
+        name: q
+        type: string
+      - description: Sort field
+        enum:
+        - id
+        - plate
+        - created_at
+        in: query
+        name: sort_by
+        type: string
+      - description: Sort order
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/internal_modules_visits.Vehicle'
+                  type: array
+                links:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.PageLinks'
+                meta:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.Pagination'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: List permanent vehicle identities
+      tags:
+      - Vehicles
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Vehicle and driver; guest phone comes from session
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.VehicleInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Vehicle'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Register permanent vehicle identity and QR (does not create a visit)
+      tags:
+      - Vehicles
+  /api/v1/vehicles/{vehicle}:
+    get:
+      parameters:
+      - description: Permanent vehicle QR UUID
+        in: path
+        name: vehicle
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.VehicleLookup'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Resolve permanent QR to vehicle and active visit without changing data
+      tags:
+      - Vehicles
+  /api/v1/vehicles/{vehicle}/entry:
+    post:
+      consumes:
+      - application/json
+      description: Requires gate_in.create. Supply previous_visit_id from the latest
+        vehicle lookup to prevent stale retries after a visit closes. Driver and expedition
+        details are snapshotted.
+      parameters:
+      - description: Permanent vehicle QR UUID
+        in: path
+        name: vehicle
+        required: true
+        type: string
+      - description: Confirmed identity and previous visit
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.EntryInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Visit'
+              type: object
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Visit'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Guard confirms entry; create a visit or return the currently active
+        visit
+      tags:
+      - Gate
   /api/v1/visits:
     get:
       description: 'Required permission: visits.read or visits.read.own Own-read access
@@ -3519,6 +3970,8 @@ paths:
         - loaded
         - weighed
         - waiting_exit
+        - cancel_requested
+        - cancelled_waiting_exit
         - exited
         in: query
         name: status
@@ -3601,8 +4054,8 @@ paths:
     post:
       consumes:
       - application/json
-      description: 'Required permission: visits.create; requires a driver contact
-        session or a verified legacy account'
+      description: Deprecated. Returns 410; register a permanent vehicle and ask the
+        guard to confirm entry.
       parameters:
       - description: Request body
         in: body
@@ -3613,19 +4066,6 @@ paths:
       produces:
       - application/json
       responses:
-        "201":
-          description: Created
-          headers:
-            Location:
-              description: URI of the created resource
-              type: string
-          schema:
-            allOf:
-            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
-            - properties:
-                data:
-                  $ref: '#/definitions/internal_modules_visits.Visit'
-              type: object
         "400":
           description: Bad Request
           schema:
@@ -3644,6 +4084,10 @@ paths:
             $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
         "409":
           description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "410":
+          description: Gone
           schema:
             $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
         "413":
@@ -3858,6 +4302,254 @@ paths:
       summary: audit
       tags:
       - Audit
+  /api/v1/visits/{id}/cancellation:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Visit ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Cancellation reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.CancelInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Visit'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Request load cancellation and freeze normal load operations
+      tags:
+      - Cancellation
+  /api/v1/visits/{id}/cancellation/approve:
+    post:
+      consumes:
+      - application/json
+      description: Weighing waiver additionally requires visits.cancel.waive_weighing
+        and CANCEL_REQUIRE_WEIGHING=false. Approval does not record physical exit.
+      parameters:
+      - description: Visit ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Approval note and optional weighing waiver
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.ApproveInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Visit'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Approve cancellation after empty confirmation
+      tags:
+      - Cancellation
+  /api/v1/visits/{id}/cancellation/confirm-empty:
+    post:
+      consumes:
+      - application/json
+      description: Requires visits.cancel.confirm_empty. All recorded loads must be
+        returned in full; their quantities are never erased.
+      parameters:
+      - description: Visit ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Confirmation, note and exact quantities for every load
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.EmptyInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Visit'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Confirm physical empty vehicle and record full load returns
+      tags:
+      - Cancellation
+  /api/v1/visits/{id}/cancellation/weigh:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Visit ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Measured empty vehicle weight in kg
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.EmptyWeighInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Visit'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: Record empty weight for a cancelled visit
+      tags:
+      - Cancellation
   /api/v1/visits/{id}/complete:
     post:
       description: 'Required permission: loads.complete'

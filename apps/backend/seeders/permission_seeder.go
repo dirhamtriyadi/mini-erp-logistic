@@ -11,6 +11,13 @@ import (
 // their endpoint guards; users can only assign existing keys through the API.
 func PermissionSeeder(db *gorm.DB) error {
 	rows := []identity.Permission{
+		{Key: "vehicles.read", Name: "Lihat identitas kendaraan"},
+		{Key: "vehicles.manage", Name: "Kelola identitas kendaraan"},
+		{Key: "gate_in.create", Name: "Konfirmasi kendaraan masuk"},
+		{Key: "visits.cancel.request", Name: "Ajukan batal muat"},
+		{Key: "visits.cancel.confirm_empty", Name: "Konfirmasi kosong dan pengembalian muatan"},
+		{Key: "visits.cancel.approve", Name: "Setujui batal muat"},
+		{Key: "visits.cancel.waive_weighing", Name: "Setujui pengecualian timbang batal muat"},
 		{Key: "users.reset_password", Name: "Reset password pengguna"},
 		{Key: "trash.read", Name: "Lihat sampah"},
 		{Key: "trash.restore", Name: "Pulihkan sampah"},
@@ -24,7 +31,7 @@ func PermissionSeeder(db *gorm.DB) error {
 		{Key: "expeditions.manage", Name: "Kelola ekspedisi"},
 		{Key: "visits.read", Name: "Lihat seluruh kunjungan"},
 		{Key: "visits.read.own", Name: "Lihat kunjungan sendiri"},
-		{Key: "visits.create", Name: "Daftar kunjungan"},
+		{Key: "visits.create", Name: "Daftar identitas kendaraan"},
 		{Key: "loads.start", Name: "Mulai muat"},
 		{Key: "loads.add", Name: "Tambah muatan"},
 		{Key: "loads.revise", Name: "Revisi qty"},

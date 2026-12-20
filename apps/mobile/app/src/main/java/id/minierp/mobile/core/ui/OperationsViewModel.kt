@@ -22,6 +22,10 @@ data class OperationsState(
     val message: String? = null,
     val visits: List<Visit> = emptyList(),
     val selected: Visit? = null,
+    val selectedVehicle: VehicleLookup? = null,
+    val vehicles: List<VehicleIdentity> = emptyList(),
+    val vehiclePage: Int = 1,
+    val vehicleTotal: Int = 0,
     val items: List<Item> = emptyList(),
     val expeditions: List<Expedition> = emptyList(),
     val page: Int = 1,
@@ -147,28 +151,36 @@ class OperationsViewModel : ViewModel() {
 
     fun select(id: String) = run {
         val visit = repository.api.visit(UUID.fromString(id).toString()).data
-        mutable.update { it.copy(selected = visit) }
+        mutable.update { it.copy(selected = visit, selectedVehicle = null) }
     }
 
     fun scan(raw: String) {
-        val id =
-            runCatching { if (raw.trim().startsWith("{")) JSONObject(raw).getString("id") else raw }
-                .getOrNull()
-        if (id == null) {
-            error("QR tidak valid")
-            return
-        }
-        select(id)
+        try {
+            val payload = if (raw.trim().startsWith("{")) JSONObject(raw) else JSONObject().put("id", raw.trim())
+            if (payload.has("vehicle_id")) selectVehicle(payload.getString("vehicle_id")) else select(payload.getString("id"))
+        } catch (_: Exception) { error("QR tidak valid") }
     }
 
-    fun register(plate: String, name: String, expedition: Long) = run {
-        val visit =
-            repository.api
-                .register(
-                    mapOf("plate" to plate, "driver_name" to name, "expedition_id" to expedition)
-                )
-                .data
-        mutable.update { it.copy(selected = visit) }
+    fun selectVehicle(qr: String) = run {
+        val vehicle = repository.api.vehicle(UUID.fromString(qr).toString()).data
+        mutable.update { it.copy(selectedVehicle = vehicle, selected = null) }
+    }
+
+    fun searchVehicles(query: String = "", page: Int = 1) = run {
+        val result = repository.api.vehicles(query, page)
+        mutable.update { it.copy(vehicles = result.data, vehiclePage = page, vehicleTotal = result.meta?.total ?: 0) }
+    }
+
+    fun enterVehicle(name: String, phone: String, expedition: Long) = run {
+        val vehicle = mutable.value.selectedVehicle ?: return@run
+        val visit = repository.api.entry(vehicle.vehicle.qr_code, mapOf("previous_visit_id" to vehicle.last_visit_id, "driver_name" to name, "phone" to phone, "expedition_id" to expedition)).data
+        mutable.update { it.copy(selected = visit, selectedVehicle = null) }
+        reload()
+    }
+
+    fun register(plate: String, name: String, expedition: Long, phone: String) = run {
+        val vehicle = repository.api.register(mapOf("plate" to plate, "driver_name" to name, "expedition_id" to expedition, "phone" to phone)).data
+        mutable.update { it.copy(selectedVehicle = VehicleLookup(vehicle, null, ""), selected = null) }
         reload()
     }
 
@@ -200,7 +212,7 @@ class OperationsViewModel : ViewModel() {
     }
 
     fun back() {
-        mutable.update { it.copy(selected = null, error = null, message = null) }
+        mutable.update { it.copy(selected = null, selectedVehicle = null, error = null, message = null) }
     }
 
     fun logout() = run {
