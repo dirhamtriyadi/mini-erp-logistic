@@ -43,6 +43,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validate deployment preflight checks
+        run: python3 -m unittest discover -s scripts/tests -p test_deploy_preflight.py
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -159,10 +161,7 @@ jobs:
           WEB_IMAGE: ${{ needs.images.outputs.web }}
         run: |
           set -Eeuo pipefail
-          if [[ ! "$DEPLOY_SSH_PORT" =~ ^[1-9][0-9]{0,4}$ ]] || (( DEPLOY_SSH_PORT > 65535 )); then
-            echo "DEPLOY_PORT must be an integer between 1 and 65535" >&2
-            exit 1
-          fi
+          bash scripts/deploy-preflight.sh
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519

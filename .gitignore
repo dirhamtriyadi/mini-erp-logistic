@@ -16,3 +16,6 @@ apps/mobile/**/build/
 backups/
 artifacts/
 .DS_Store
+
+# Local Python test bytecode
+__pycache__/

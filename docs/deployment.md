@@ -39,7 +39,7 @@ Push monorepo ke repository GitHub dengan branch `main`. Workflow `.github/workf
 4. Jika semua lulus pada `main`: build image, smoke test alur lengkap menggunakan container sementara, lalu push `ghcr.io/owner/repo-api:SHA` dan `ghcr.io/owner/repo-web:SHA`.
 5. Jika variable `DEPLOY_ENABLED=true`: deploy ke environment `production` melalui SSH.
 
-Buat environment GitHub **production**, lalu isi secrets:
+Buat environment GitHub **production**, lalu isi bagian **Environment secrets** (bukan Environment variables):
 
 | Secret               | Isi                                                                   |
 | -------------------- | --------------------------------------------------------------------- |
@@ -47,6 +47,8 @@ Buat environment GitHub **production**, lalu isi secrets:
 | `DEPLOY_USER`        | user deployment                                                       |
 | `DEPLOY_SSH_KEY`     | private key khusus deployment                                         |
 | `DEPLOY_KNOWN_HOSTS` | host key SSH yang fingerprint-nya telah diverifikasi di luar workflow |
+
+Nama secret harus persis sesuai tabel. Workflow membaca `secrets.*`; nilai yang hanya berada di Variables tidak terbaca sebagai secret. Preflight menghentikan deployment sebelum SSH dan menyebut nama secret kosong tanpa menampilkan nilainya. Jika SSH hanya menampilkan `usage: ssh`, periksa terutama `DEPLOY_HOST` dan `DEPLOY_USER`.
 
 Tambahkan repository variable `DEPLOY_ENABLED=true` setelah bootstrap. Atur variable `DEPLOY_PORT` pada environment `production` untuk port SSH khusus, misalnya `1122`. Jika kosong, port default adalah `22`. Port divalidasi dalam rentang 1–65535 dan diterapkan pada seluruh perintah ssh/scp. Tidak menggunakan `StrictHostKeyChecking=no`. `GITHUB_TOKEN` bawaan dipakai untuk publish GHCR; workflow memiliki packages:write hanya pada job images.
 
