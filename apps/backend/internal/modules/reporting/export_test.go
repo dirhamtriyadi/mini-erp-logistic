@@ -26,7 +26,7 @@ func TestWorkbookIncludesLoadsRevisionsAndEvents(t *testing.T) {
 	if len(f.GetSheetList()) != 4 {
 		t.Fatal("missing report sheets")
 	}
-	for _, check := range []struct{ sheet, cell, value string }{{"Kunjungan", "H2", "2026-12-19 10:00:00"}, {"Kunjungan", "K2", "2000"}, {"Muatan", "F2", "=1+1"}, {"Muatan", "G2", "110"}, {"Revisi", "G2", "100"}, {"Revisi", "H2", "110"}, {"Riwayat", "E2", "waiting_exit"}} {
+	for _, check := range []struct{ sheet, cell, value string }{{"Kunjungan", "C2", "B-1234-ZZ"}, {"Muatan", "C2", "B-1234-ZZ"}, {"Kunjungan", "H2", "2026-12-19 10:00:00"}, {"Kunjungan", "K2", "2000"}, {"Muatan", "F2", "=1+1"}, {"Muatan", "G2", "110"}, {"Revisi", "G2", "100"}, {"Revisi", "H2", "110"}, {"Riwayat", "E2", "waiting_exit"}} {
 		value, err := f.GetCellValue(check.sheet, check.cell)
 		if err != nil || value != check.value {
 			t.Fatalf("%s!%s: got %q, err %v", check.sheet, check.cell, value, err)

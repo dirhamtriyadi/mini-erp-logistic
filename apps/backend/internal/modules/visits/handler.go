@@ -5,7 +5,6 @@ import (
 	"mini-erp/backend/internal/platform/httpx"
 	"mini-erp/backend/internal/platform/response"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -60,7 +59,7 @@ func (a API) list(c *gin.Context) {
 	}
 	if o.Q != "" {
 		search := httpx.Like(o.Q)
-		plate := httpx.Like(strings.ToUpper(strings.ReplaceAll(o.Q, " ", "")))
+		plate := httpx.Like(plateSearch(o.Q))
 		q = q.Where("vehicles.plate ILIKE ? OR visits.driver_name ILIKE ? OR visits.queue_number ILIKE ?", plate, search, search)
 	}
 	if o.Query.Has("status") {

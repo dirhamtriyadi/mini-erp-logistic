@@ -1,6 +1,6 @@
 # Kendaraan tetap, gate-in, dan batal muat
 
-Satu nomor polisi memiliki satu identitas kendaraan dan QR tetap. Nama supir, nomor kontak, dan ekspedisi adalah profil terkini; setiap kunjungan menyimpan snapshot sendiri. Supir berganti tidak membuat QR baru dan tidak menimpa identitas pada kunjungan lama.
+Satu nomor polisi memiliki satu identitas kendaraan dan QR tetap. Nomor polisi standar ditampilkan dengan strip, misalnya `AA-1234-BCD`, pada web, Android, dan Excel. Input/pencarian menerima spasi, strip, atau tanpa pemisah; ketiganya tetap satu identitas dan QR yang sama. Nama supir, nomor kontak, dan ekspedisi adalah profil terkini; setiap kunjungan menyimpan snapshot sendiri. Supir berganti tidak membuat QR baru dan tidak menimpa identitas pada kunjungan lama.
 
 ## Alur web dan Android
 

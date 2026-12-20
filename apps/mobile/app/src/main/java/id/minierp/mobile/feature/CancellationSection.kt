@@ -1,5 +1,7 @@
 package id.minierp.mobile.feature
 
+import id.minierp.mobile.core.model.formatPlate
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -52,5 +54,5 @@ fun CancellationSection(vm: OperationsViewModel, state: OperationsState, visit: 
         }
         if(visit.outcome == "cancelled") Text("Selesai · kendaraan keluar tanpa muatan", style = MaterialTheme.typography.titleMedium)
     }
-    if(pending != null) AlertDialog(onDismissRequest = { if(!state.busy) pending = null }, title = { Text("Konfirmasi tindakan pembatalan?") }, text = { Text("${visit.vehicle.plate}. Tindakan, identitas petugas, dan pengembalian muatan akan tercatat. Pastikan kondisi fisik sudah sesuai.") }, confirmButton = { TextButton(enabled = !state.busy, onClick = { pending?.let { vm.action(it.first,it.second) }; pending = null }) { Text("Ya, konfirmasi") } }, dismissButton = { TextButton(onClick = { pending = null }) { Text("Kembali") } })
+    if(pending != null) AlertDialog(onDismissRequest = { if(!state.busy) pending = null }, title = { Text("Konfirmasi tindakan pembatalan?") }, text = { Text("${formatPlate(visit.vehicle.plate)}. Tindakan, identitas petugas, dan pengembalian muatan akan tercatat. Pastikan kondisi fisik sudah sesuai.") }, confirmButton = { TextButton(enabled = !state.busy, onClick = { pending?.let { vm.action(it.first,it.second) }; pending = null }) { Text("Ya, konfirmasi") } }, dismissButton = { TextButton(onClick = { pending = null }) { Text("Kembali") } })
 }

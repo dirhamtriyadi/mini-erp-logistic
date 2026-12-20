@@ -140,3 +140,7 @@ Validasi yang dijalankan: konfigurasi Caddy valid; nginx -t di container sementa
 ## Guard-owned cancellation (2026-12-20)
 
 Migration 011 and fresh seed defaults give cancellation request, empty confirmation, approval, and policy-controlled waiver to the security role. Admin and warehouse default roles cannot cancel; custom/direct grants remain configurable. Regression coverage checks denied admin/warehouse requests, guard attribution, and continued authorization after renaming the guard role. Weighing remains a separate permission and the default empty-weighing requirement is unchanged.
+
+## Readable license plates (2026-12-20)
+
+Web, Android, and Excel display standard plates as `AA-1234-BCD`. Vehicle identity remains canonical so existing QR codes and uniqueness are preserved. PostgreSQL race tests passed for separator-tolerant registration/search, duplicate rejection, and report output. Chromium fixture verification passed spaced input formatting on blur, canonical submit, registry/detail/action labels, and a narrow viewport. Frontend TypeScript/ESLint/build and Android lintDebug/assembleDebug/assembleRelease passed; APK version 0.2.1 (versionCode 3), no emulator.

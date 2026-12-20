@@ -1,4 +1,5 @@
 "use client";
+import { formatPlate } from "@/lib/plate";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -161,12 +162,12 @@ function VehicleList({ user }: { user: Principal }) {
                 {data?.data.map((v, i) => (
                   <tr className="border-t" key={v.id}>
                     <td className="p-3">{(page - 1) * size + i + 1}</td>
-                    <td className="p-3 font-medium">{v.plate}</td>
+                    <td className="p-3 font-medium">{formatPlate(v.plate)}</td>
                     <td className="p-3">{v.driver_name}</td>
                     <td className="p-3">{v.expedition?.name || "—"}</td>
                     <td className="p-3">
                       <RowActions
-                        label={v.plate}
+                        label={formatPlate(v.plate)}
                         actions={[
                           {
                             label: "Buka kendaraan & QR",
@@ -264,7 +265,7 @@ function VehicleDetail({ user, qr }: { user: Principal; qr: string }) {
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
                 <Truck />
-                {data.vehicle.plate}
+                {formatPlate(data.vehicle.plate)}
               </CardTitle>
               <p>
                 {data.vehicle.driver_name} ·{" "}
@@ -304,7 +305,7 @@ function VehicleDetail({ user, qr }: { user: Principal; qr: string }) {
                     );
                     const a = document.createElement("a");
                     a.href = url;
-                    a.download = `QR-${data.vehicle.plate}.svg`;
+                    a.download = `QR-${formatPlate(data.vehicle.plate)}.svg`;
                     a.click();
                     setTimeout(() => URL.revokeObjectURL(url), 1000);
                   }}
@@ -443,8 +444,8 @@ function EntryForm({ data }: { data: VehicleLookup }) {
             <AlertDialogHeader>
               <AlertDialogTitle>Catat kendaraan masuk?</AlertDialogTitle>
               <AlertDialogDescription>
-                {data.vehicle.plate} · {pending?.driver_name}. Waktu masuk, nama
-                satpam, dan antrian baru akan dicatat.
+                {formatPlate(data.vehicle.plate)} · {pending?.driver_name}.
+                Waktu masuk, nama satpam, dan antrian baru akan dicatat.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

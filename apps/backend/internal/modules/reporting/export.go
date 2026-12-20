@@ -36,7 +36,7 @@ func buildWorkbook(rows []visits.Visit, revisions []ReportRevision, events []vis
 	queues := map[string]string{}
 	for _, v := range rows {
 		queues[v.ID] = v.QueueNumber
-		line := []any{v.ID, v.QueueNumber, v.Vehicle.Plate, v.DriverName, v.Phone, v.Expedition.Name, v.Status, date(v.CreatedAt), "", "", "", "", "", "", "", ""}
+		line := []any{v.ID, v.QueueNumber, visits.FormatPlate(v.Vehicle.Plate), v.DriverName, v.Phone, v.Expedition.Name, v.Status, date(v.CreatedAt), "", "", "", "", "", "", "", ""}
 		if w := v.Weighing; w != nil {
 			line[8], line[9], line[10], line[11], line[12] = w.EmptyWeight, w.LoadedWeight, w.NetWeight, date(w.CreatedAt), w.UserID
 		}
@@ -67,7 +67,7 @@ func buildWorkbook(rows []visits.Visit, revisions []ReportRevision, events []vis
 		line = append(line, extra...)
 		data["Kunjungan"] = append(data["Kunjungan"], line)
 		for _, l := range v.Loads {
-			data["Muatan"] = append(data["Muatan"], []any{v.ID, v.QueueNumber, v.Vehicle.Plate, l.ID, l.Item.Code, l.Item.Name, l.Qty, l.Unit, date(l.CreatedAt), date(l.UpdatedAt), returned[l.ID], shipped(v, l, returned[l.ID])})
+			data["Muatan"] = append(data["Muatan"], []any{v.ID, v.QueueNumber, visits.FormatPlate(v.Vehicle.Plate), l.ID, l.Item.Code, l.Item.Name, l.Qty, l.Unit, date(l.CreatedAt), date(l.UpdatedAt), returned[l.ID], shipped(v, l, returned[l.ID])})
 		}
 	}
 	for _, r := range revisions {

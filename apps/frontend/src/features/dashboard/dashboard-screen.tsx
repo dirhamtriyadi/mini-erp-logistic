@@ -1,4 +1,5 @@
 "use client";
+import { formatPlate } from "@/lib/plate";
 import { usePathname, useRouter } from "next/navigation";
 import VisitHistory from "./visit-history";
 import TrashPage from "@/features/trash/trash-page";
@@ -522,7 +523,7 @@ export default function DashboardScreen() {
                               {v.queue_number}
                             </TableCell>
                             <TableCell className="font-semibold">
-                              {v.vehicle.plate}
+                              {formatPlate(v.vehicle.plate)}
                             </TableCell>
                             <TableCell>{v.driver_name}</TableCell>
                             <TableCell>{v.expedition.name}</TableCell>
@@ -657,7 +658,7 @@ export default function DashboardScreen() {
                 <DetailDialog
                   open
                   onClose={() => setSelected(null)}
-                  title={`${selected.queue_number} · ${selected.vehicle.plate}`}
+                  title={`${selected.queue_number} · ${formatPlate(selected.vehicle.plate)}`}
                   description="Detail kendaraan, muatan, dan proses operasional."
                 >
                   <p>

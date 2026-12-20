@@ -26,7 +26,7 @@ type Register struct {
 
 func (v Visits) Register(in Register, phone string, driverSession ...string) (Visit, error) {
 	result := Visit{}
-	plate := strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(in.Plate), " ", ""))
+	plate := NormalizePlate(in.Plate)
 	if !platePattern.MatchString(plate) || strings.TrimSpace(in.DriverName) == "" {
 		return result, apperror.ErrInvalid
 	}

@@ -1,5 +1,7 @@
 package id.minierp.mobile.feature
 
+import id.minierp.mobile.core.model.formatPlate
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -32,7 +34,7 @@ fun VehicleRegistryScreen(vm: OperationsViewModel, state: OperationsState, modif
         state.vehicles.forEachIndexed { index, v ->
             OutlinedCard(onClick = { vm.selectVehicle(v.qr_code) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("${(state.vehiclePage-1)*50+index+1}. ${v.plate}", style = MaterialTheme.typography.titleMedium)
+                    Text("${(state.vehiclePage-1)*50+index+1}. ${formatPlate(v.plate)}", style = MaterialTheme.typography.titleMedium)
                     Text(v.driver_name); Text(v.expedition?.name ?: "—", style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -55,7 +57,7 @@ fun VehicleScreen(vm: OperationsViewModel, state: OperationsState, modifier: Mod
     var expedition by rememberSaveable(vehicle.qr_code) { mutableStateOf(vehicle.expedition_id) }
     var confirm by remember { mutableStateOf(false) }
     Column(modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Text(vehicle.plate, style = MaterialTheme.typography.headlineLarge)
+        Text(formatPlate(vehicle.plate), style = MaterialTheme.typography.headlineLarge)
         Text("${vehicle.driver_name} · ${vehicle.expedition?.name ?: "—"}")
         FormSection("QR kendaraan tetap", "Simpan QR untuk kunjungan berikutnya. QR bukan izin keluar.") { QRCode(JSONObject().put("vehicle_id", vehicle.qr_code).toString()) }
         OutlinedButton(onClick = { vm.selectVehicle(vehicle.qr_code) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Perbarui status") }
@@ -70,5 +72,5 @@ fun VehicleScreen(vm: OperationsViewModel, state: OperationsState, modifier: Mod
             Button(onClick = { confirm = true }, enabled = !state.busy && name.trim().length>=2 && phone.trim().length>=8 && expedition!=null, modifier = Modifier.fillMaxWidth().heightIn(min=52.dp)) { Text("Konfirmasi masuk & buat antrian") }
         } else Text("Tidak ada kunjungan aktif. Tunjukkan QR kepada satpam untuk konfirmasi masuk.")
     }
-    if (confirm) AlertDialog(onDismissRequest = { if (!state.busy) confirm = false }, title = { Text("Catat kendaraan masuk?") }, text = { Text("${vehicle.plate} · $name. Antrian, waktu masuk, dan nama satpam akan dicatat.") }, confirmButton = { TextButton(enabled = !state.busy, onClick = { confirm = false; expedition?.let { vm.enterVehicle(name.trim(), phone.trim(), it) } }) { Text("Ya, masuk") } }, dismissButton = { TextButton(onClick = { confirm = false }) { Text("Batal") } })
+    if (confirm) AlertDialog(onDismissRequest = { if (!state.busy) confirm = false }, title = { Text("Catat kendaraan masuk?") }, text = { Text("${formatPlate(vehicle.plate)} · $name. Antrian, waktu masuk, dan nama satpam akan dicatat.") }, confirmButton = { TextButton(enabled = !state.busy, onClick = { confirm = false; expedition?.let { vm.enterVehicle(name.trim(), phone.trim(), it) } }) { Text("Ya, masuk") } }, dismissButton = { TextButton(onClick = { confirm = false }) { Text("Batal") } })
 }

@@ -1,4 +1,5 @@
 "use client";
+import { formatPlate, normalizePlate } from "@/lib/plate";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -19,7 +20,7 @@ const schema = z.object({
     .min(3)
     .max(16)
     .refine(
-      (v) => /^[A-Z0-9]{3,12}$/.test(v.toUpperCase().replaceAll(" ", "")),
+      (v) => /^[A-Z0-9]{3,12}$/.test(normalizePlate(v)),
       "Nomor polisi harus 3–12 huruf/angka",
     ),
   driver_name: z.string().trim().min(2).max(100),
@@ -86,7 +87,7 @@ export default function Registration({ user }: { user: Principal }) {
             try {
               const visit = await api<VehicleIdentity>("/vehicles", {
                 ...values,
-                plate: values.plate.toUpperCase(),
+                plate: normalizePlate(values.plate),
                 expedition_id: Number(values.expedition_id),
               });
               router.push(`/admin/vehicles/${visit.qr_code}`);
@@ -98,7 +99,13 @@ export default function Registration({ user }: { user: Principal }) {
           <FormError message={error} />
           <label>
             Nomor polisi
-            <Input {...form.register("plate")} placeholder="B1234ZZ" />
+            <Input
+              {...form.register("plate", {
+                onBlur: () =>
+                  form.setValue("plate", formatPlate(form.getValues("plate"))),
+              })}
+              placeholder="AA-1234-BCD"
+            />
             <span className="text-destructive">
               {form.formState.errors.plate?.message}
             </span>

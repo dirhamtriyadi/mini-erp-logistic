@@ -38,7 +38,7 @@ func (a API) vehicleList(c *gin.Context) {
 	}
 	if o.Q != "" {
 		s := httpx.Like(o.Q)
-		q = q.Where("plate ILIKE ? OR driver_name ILIKE ?", s, s)
+		q = q.Where("plate ILIKE ? OR driver_name ILIKE ?", httpx.Like(plateSearch(o.Q)), s)
 	}
 	httpx.PageResult[Vehicle](c, q, o, clause.Column{Table: "vehicles", Name: "id"})
 }

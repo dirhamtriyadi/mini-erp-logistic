@@ -48,7 +48,7 @@ func normalizedPhone(s string) string {
 	return s
 }
 func (v Visits) RegisterVehicle(in VehicleInput, p *identity.Principal) (Vehicle, error) {
-	plate := strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(in.Plate), " ", ""))
+	plate := NormalizePlate(in.Plate)
 	phone := normalizedPhone(in.Phone)
 	if p.DriverSessionID != "" || !p.Can("vehicles.manage") {
 		phone = p.Phone

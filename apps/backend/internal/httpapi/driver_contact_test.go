@@ -8,6 +8,7 @@ import (
 	"mini-erp/backend/internal/modules/catalog"
 	"mini-erp/backend/internal/modules/identity"
 	"mini-erp/backend/internal/modules/visits"
+	"net/url"
 	"testing"
 	"time"
 )
@@ -38,7 +39,7 @@ func TestDriverContactSessionPostgres(t *testing.T) {
 	}
 	first := enter("0812-3456-7890")
 	var vehicle visits.Vehicle
-	if err := json.Unmarshal(c.request("POST", "/vehicles", first.Token, gin.H{"plate": "B1234XYZ", "driver_name": "Supir Kontak", "expedition_id": expedition.ID}, 201), &vehicle); err != nil {
+	if err := json.Unmarshal(c.request("POST", "/vehicles", first.Token, gin.H{"plate": "B-1234-XYZ", "driver_name": "Supir Kontak", "expedition_id": expedition.ID}, 201), &vehicle); err != nil {
 		t.Fatal(err)
 	}
 	c.request("POST", "/visits", first.Token, gin.H{}, 410)
@@ -52,6 +53,27 @@ func TestDriverContactSessionPostgres(t *testing.T) {
 	}
 	c.request("GET", "/visits/"+visit.ID, first.Token, nil, 200)
 	c.request("GET", "/visits/"+visit.ID, admin, nil, 200)
+	if vehicle.Plate != "B1234XYZ" {
+		t.Fatal("plate identity was not canonicalized")
+	}
+	for query, want := range map[string]int{"B1234XYZ": 1, "b 1234 xyz": 1, "B-1234-XYZ": 1, "B-123": 1, "--": 0} {
+		for _, resource := range []string{"/vehicles", "/visits"} {
+			var result struct {
+				Data []json.RawMessage
+				Meta struct{ Total int }
+			}
+			if err := json.Unmarshal(c.request("GET", resource+"?q="+url.QueryEscape(query), first.Token, nil, 200), &result); err != nil {
+				t.Fatal(err)
+			}
+			if result.Meta.Total != want || len(result.Data) != want {
+				t.Fatalf("%s search %q: total=%d want=%d", resource, query, result.Meta.Total, want)
+			}
+		}
+	}
+	for _, plate := range []string{"B 1234 XYZ", "b-1234-xyz"} {
+		c.request("POST", "/vehicles", first.Token, gin.H{"plate": plate, "driver_name": "Supir Kontak", "expedition_id": expedition.ID}, 409)
+	}
+
 	second := enter("6281234567890")
 	c.request("GET", "/vehicles/"+vehicle.QRCode, second.Token, nil, 404)
 	c.request("POST", "/vehicles", second.Token, gin.H{"plate": "B1234XYZ", "driver_name": "Another", "expedition_id": expedition.ID}, 409)

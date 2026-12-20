@@ -1,4 +1,5 @@
 "use client";
+import { formatPlate } from "@/lib/plate";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useVisiblePolling } from "@/hooks/use-visible-polling";
@@ -172,7 +173,7 @@ export default function VisitWorkspace({
           <Card>
             <CardHeader>
               <CardTitle>
-                {visit.queue_number} · {visit.vehicle.plate}
+                {visit.queue_number} · {formatPlate(visit.vehicle.plate)}
               </CardTitle>
               <p>
                 {visit.driver_name} · {visit.expedition.name}
@@ -209,7 +210,7 @@ export default function VisitWorkspace({
                     value={vehicleQR(visit.vehicle, visit.id)}
                     size={220}
                     marginSize={4}
-                    title={`QR tetap ${visit.vehicle.plate}`}
+                    title={`QR tetap ${formatPlate(visit.vehicle.plate)}`}
                   />
                 </div>
                 <div className="space-y-3">
@@ -229,7 +230,7 @@ export default function VisitWorkspace({
                       );
                       const link = document.createElement("a");
                       link.href = url;
-                      link.download = `QR-${visit.vehicle.plate}.svg`;
+                      link.download = `QR-${formatPlate(visit.vehicle.plate)}.svg`;
                       link.click();
                       setTimeout(() => URL.revokeObjectURL(url), 1000);
                     }}
@@ -450,7 +451,7 @@ export default function VisitWorkspace({
                     : "Selesaikan proses muat?"}
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  {visit.vehicle.plate} · {visit.driver_name}.{" "}
+                  {formatPlate(visit.vehicle.plate)} · {visit.driver_name}.{" "}
                   {confirmation === "exit"
                     ? "Waktu dan nama petugas akan dicatat. Kendaraan tidak dapat dikeluarkan dua kali."
                     : "Pastikan qty sudah benar. Muatan tidak dapat direvisi setelah selesai."}

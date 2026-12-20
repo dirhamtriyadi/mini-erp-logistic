@@ -1,5 +1,7 @@
 package id.minierp.mobile.feature
 
+import id.minierp.mobile.core.model.formatPlate
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -94,7 +96,7 @@ fun QueueScreen(vm: OperationsViewModel, state: OperationsState, modifier: Modif
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text(visit.queue_number, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary); StatusPill(visit.status) }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(visit.vehicle.plate, style = MaterialTheme.typography.titleLarge); Text(visit.driver_name, style = MaterialTheme.typography.bodyMedium); Text(visit.expedition.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(formatPlate(visit.vehicle.plate), style = MaterialTheme.typography.titleLarge); Text(visit.driver_name, style = MaterialTheme.typography.bodyMedium); Text(visit.expedition.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

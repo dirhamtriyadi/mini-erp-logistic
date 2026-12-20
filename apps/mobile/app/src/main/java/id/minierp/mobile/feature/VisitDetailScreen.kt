@@ -1,5 +1,7 @@
 package id.minierp.mobile.feature
 
+import id.minierp.mobile.core.model.formatPlate
+
 import android.graphics.Bitmap
 import android.content.Intent
 import android.net.Uri
@@ -33,7 +35,7 @@ fun DetailScreen(vm: OperationsViewModel, state: OperationsState, modifier: Modi
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
             Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text(visit.queue_number, style = MaterialTheme.typography.titleMedium); IconButton(onClick = { vm.select(visit.id) }, enabled = !state.busy) { Icon(Icons.Outlined.Refresh, "Perbarui status") } }
-                Text(visit.vehicle.plate, style = MaterialTheme.typography.headlineLarge)
+                Text(formatPlate(visit.vehicle.plate), style = MaterialTheme.typography.headlineLarge)
                 Text(visit.driver_name, style = MaterialTheme.typography.titleMedium)
                 Text(visit.expedition.name, style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${visit.phone}"))) }) {
@@ -97,7 +99,7 @@ private fun GateSection(vm: OperationsViewModel, state: OperationsState, visit: 
     }
     var confirm by remember { mutableStateOf(false) }
     if (!exited) Button(onClick = { confirm = true }, enabled = ready && !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Catat kendaraan keluar") }
-    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Catat kendaraan keluar?") }, text = { Text("${visit.vehicle.plate} · ${visit.driver_name}") }, confirmButton = { TextButton(onClick = { confirm = false; vm.action("exit") }) { Text("Ya, keluar") } }, dismissButton = { TextButton(onClick = { confirm = false }) { Text("Batal") } })
+    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Catat kendaraan keluar?") }, text = { Text("${formatPlate(visit.vehicle.plate)} · ${visit.driver_name}") }, confirmButton = { TextButton(onClick = { confirm = false; vm.action("exit") }) { Text("Ya, keluar") } }, dismissButton = { TextButton(onClick = { confirm = false }) { Text("Batal") } })
 }
 
 @Composable

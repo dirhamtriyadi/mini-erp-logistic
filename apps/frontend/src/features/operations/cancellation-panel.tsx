@@ -1,4 +1,5 @@
 "use client";
+import { formatPlate } from "@/lib/plate";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -260,9 +261,9 @@ function CancellationForm({
           <AlertDialogHeader>
             <AlertDialogTitle>{title}?</AlertDialogTitle>
             <AlertDialogDescription>
-              {visit.vehicle.plate}. Tindakan dan nama petugas dicatat dalam
-              audit. Data muatan sebelumnya tetap tersimpan. Persetujuan
-              pembatalan belum mencatat kendaraan keluar.
+              {formatPlate(visit.vehicle.plate)}. Tindakan dan nama petugas
+              dicatat dalam audit. Data muatan sebelumnya tetap tersimpan.
+              Persetujuan pembatalan belum mencatat kendaraan keluar.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -1,5 +1,9 @@
 package id.minierp.mobile.feature
 
+import androidx.compose.ui.focus.onFocusChanged
+import id.minierp.mobile.core.model.formatPlate
+import id.minierp.mobile.core.model.normalizePlate
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -20,13 +24,13 @@ fun Registration(vm: OperationsViewModel, state: OperationsState) {
     var phone by rememberSaveable { mutableStateOf(state.user?.phone.orEmpty()) }
     var expedition by rememberSaveable { mutableStateOf<Long?>(null) }
     FormSection("Daftarkan kendaraan", "Dapatkan QR tetap. Antrian dibuat setelah satpam mengonfirmasi masuk.") {
-        Field("Nomor polisi", plate, icon = Icons.Outlined.LocalShipping, enabled = !state.busy) { plate = it.uppercase() }
+        Field("Nomor polisi (AA-1234-BCD)", plate, modifier = Modifier.onFocusChanged { if (!it.isFocused) plate = formatPlate(plate) }, icon = Icons.Outlined.LocalShipping, enabled = !state.busy) { plate = it.uppercase() }
         Field("Nama supir", name, icon = Icons.Outlined.PersonOutline, enabled = !state.busy) { name = it }
         Field("Nomor kontak supir", phone, keyboard = KeyboardType.Phone, enabled = !state.busy && state.user?.driver_session_id == null) { phone = it }
         Choice("Ekspedisi", state.expeditions.map { it.id to it.name }, expedition, enabled = !state.busy) { expedition = it }
         TextButton(onClick = { vm.refresh(forceCatalog = true) }, enabled = !state.busy) { Text("Perbarui daftar ekspedisi") }
         if (state.expeditions.isEmpty()) Text("Daftar ekspedisi belum tersedia. Hubungi administrator atau segarkan data.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(onClick = { expedition?.let { vm.register(plate.trim(), name.trim(), it, phone.trim()) } }, enabled = !state.busy && plate.trim().length >= 3 && name.trim().length >= 2 && expedition != null && phone.trim().length >= 8, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Daftar & buat QR tetap") }
+        Button(onClick = { expedition?.let { vm.register(plate.trim(), name.trim(), it, phone.trim()) } }, enabled = !state.busy && Regex("^[A-Z0-9]{3,12}$").matches(normalizePlate(plate)) && name.trim().length >= 2 && expedition != null && phone.trim().length >= 8, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Daftar & buat QR tetap") }
     }
 }
 
