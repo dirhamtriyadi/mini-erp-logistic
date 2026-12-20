@@ -22,7 +22,7 @@ fun CancellationSection(vm: OperationsViewModel, state: OperationsState, visit: 
     var weight by rememberSaveable { mutableStateOf("") }
     var pending by remember { mutableStateOf<Pair<String,Map<String,Any>>?>(null) }
     val title = when(mode) { "request" -> "Ajukan batal muat"; "empty" -> "Konfirmasi kendaraan kosong"; else -> "Setujui pembatalan" }
-    FormSection(if(c == null) "Tidak jadi muat?" else "Pembatalan muat", "Pembatalan belum mencatat keluar. Satpam tetap harus mengonfirmasi kendaraan keluar.") {
+    FormSection(if(c == null) "Tidak jadi muat?" else "Pembatalan muat", "Satpam memeriksa kendaraan kosong dan menyetujui pembatalan, lalu mengonfirmasi kendaraan keluar.") {
         c?.let {
             InfoRow("Alasan", it.reason)
             InfoRow("Pengaju", "${it.requester_name} · ${it.created_at}")

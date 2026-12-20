@@ -17,9 +17,9 @@ Pendaftaran nopol duplikat ditolak. Tidak perlu mendaftarkan ulang kendaraan yan
 
 Pembatalan tidak menghapus transaksi dan tidak berarti kendaraan sudah keluar:
 
-1. Satpam/gudang/petugas berizin **Ajukan batal muat**, dengan alasan wajib. Status `cancel_requested`; tambah/revisi/selesai muat normal dibekukan.
-2. Gudang atau petugas pemeriksa memastikan kendaraan kosong. Bila sudah ada muatan tercatat, seluruh qty harus dibongkar/dikembalikan. Form menampilkan jumlah lengkap dan meminta konfirmasi pemeriksaan fisik beserta catatan. `load_returns` menyimpan pengembalian; qty muatan asli tetap ada dan tidak dihapus.
-3. Petugas berizin menyetujui setelah pemeriksaan. Status `cancelled_waiting_exit`; kunjungan masih aktif dan kendaraan belum boleh dianggap keluar.
+1. Satpam **Ajukan batal muat**, dengan alasan wajib. Status `cancel_requested`; tambah/revisi/selesai muat normal dibekukan.
+2. Satpam memastikan kendaraan kosong. Bila sudah ada muatan tercatat, seluruh qty harus dibongkar/dikembalikan. Form menampilkan jumlah lengkap dan meminta konfirmasi pemeriksaan fisik beserta catatan. `load_returns` menyimpan pengembalian; qty muatan asli tetap ada dan tidak dihapus.
+3. Satpam menyetujui setelah pemeriksaan, tanpa menunggu persetujuan admin/gudang. Status `cancelled_waiting_exit`; kunjungan masih aktif dan kendaraan belum boleh dianggap keluar.
 4. Timbangan mencatat berat kosong aktual setelah pembongkaran. Ini catatan terpisah dari penimbangan normal yang mungkin sudah dilakukan. Timbang batal boleh dilakukan setelah pemeriksaan kosong, sebelum atau sesudah persetujuan.
 5. Satpam baru dapat mengonfirmasi keluar setelah pemeriksaan, persetujuan, dan syarat timbang terpenuhi. Status akhir `exited`, hasil `cancelled`, gate-out mode `cancelled`.
 
@@ -35,14 +35,14 @@ Tidak tersedia pembukaan kembali pembatalan atau pengurangan sebagian muatan unt
 | `vehicles.read`                | Baca/cari kendaraan dan QR                           | admin, gudang, timbang, satpam |
 | `vehicles.manage`              | Daftar identitas kendaraan oleh petugas              | admin, satpam                  |
 | `gate_in.create`               | Konfirmasi masuk, snapshot identitas, buat kunjungan | admin, satpam                  |
-| `visits.cancel.request`        | Ajukan batal dengan alasan                           | admin, gudang, satpam          |
-| `visits.cancel.confirm_empty`  | Pemeriksaan kosong dan pengembalian                  | admin, gudang                  |
-| `visits.cancel.approve`        | Persetujuan batal                                    | admin                          |
-| `visits.cancel.waive_weighing` | Pengecualian jika kebijakan server mengizinkan       | admin                          |
+| `visits.cancel.request`        | Ajukan batal dengan alasan                           | satpam                         |
+| `visits.cancel.confirm_empty`  | Pemeriksaan kosong dan pengembalian                  | satpam                         |
+| `visits.cancel.approve`        | Persetujuan batal                                    | satpam                         |
+| `visits.cancel.waive_weighing` | Pengecualian jika kebijakan server mengizinkan       | satpam                         |
 | `weighings.create`             | Timbang normal atau kosong pembatalan                | admin, timbang                 |
 | `gate_out.create`              | Konfirmasi keluar normal/batal                       | admin, satpam                  |
 
-Role tetap dinamis; izin dapat diberikan langsung ke user. Role khusus perlu diberi izin baru melalui halaman akses, termasuk `expeditions.read` untuk formulir identitas dan `visits.read` untuk operasional. Migration 010 menambahkan izin baru ke role bawaan yang sudah ada; seeder tidak perlu dijalankan ulang dan password tidak diubah. Sesi supir tidak dapat memperoleh hak petugas meskipun role defaultnya salah diberi permission petugas.
+Role tetap dinamis; izin dapat diberikan langsung ke user. Role khusus perlu diberi izin baru melalui halaman akses, termasuk `expeditions.read` untuk formulir identitas dan `visits.read` untuk operasional. Migration 011 memindahkan seluruh izin keputusan pembatalan bawaan ke satpam dan mencabutnya dari role admin/gudang/timbang; seeder tidak perlu dijalankan ulang dan password tidak diubah. Sesi supir tidak dapat memperoleh hak petugas meskipun role defaultnya salah diberi permission petugas.
 
 ## API dan konsistensi
 
@@ -62,3 +62,7 @@ Migration `010_vehicle_identity_and_cancellation.sql` memberikan QR tetap ke ken
 QR lama `{"id":"UUID-kunjungan"}` tetap membuka kunjungan lama. Untuk kedatangan berikutnya ambil QR kendaraan tetap dari **Kendaraan & QR**. Deploy migration/backend/frontend bersama lalu distribusikan APK 0.2.0 (versionCode 2) yang ditandatangani dengan keystore yang sama. APK lama tidak dapat mendaftarkan transaksi langsung lagi. Jangan rollback ke API lama yang belum memahami status pembatalan; gunakan perbaikan maju dan backup deployment.
 
 Tidak perlu menghapus volume, mereset akun atau mengubah secret. Default kebijakan timbang otomatis true bila variabel belum ada. Pengujian lint/build tidak menggantikan pemeriksaan fisik kendaraan dan UAT perangkat; emulator tidak dijalankan.
+
+## Penanggung jawab pembatalan
+
+Pembatalan ditangani satpam karena satpam yang memeriksa kendaraan saat hendak keluar kosong. Menu pembatalan tidak tampil untuk admin/gudang secara bawaan dan endpoint menolak tindakan mereka. Penimbangan tetap tugas petugas timbang sesuai kebijakan yang berlaku. Izin langsung dan role khusus yang pernah diberikan secara eksplisit tetap dipertahankan; atur hanya untuk petugas yang menjalankan fungsi satpam. Backend tidak mengandalkan nama role, sehingga role satpam boleh diganti namanya.

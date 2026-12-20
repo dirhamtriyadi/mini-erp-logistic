@@ -136,3 +136,7 @@ Validasi yang dijalankan: konfigurasi Caddy valid; nginx -t di container sementa
 - End-to-end HTTP smoke through the local Next proxy passed for normal loading/revision/weighing/exit and a subsequent cancelled visit using the same QR. All fixtures were in a temporary database, not production.
 - Headless Chromium with the real temporary backend passed registration → vehicle QR → confirmed gate-in → cancellation request → empty confirmation → approval → empty weighing → gate-out, registry search and action menu, and a 390 px viewport without overflow or JavaScript errors. Camera hardware and Android device UAT were not run.
 - TypeScript, ESLint, production Next build, Android lintDebug / assembleDebug / assembleRelease passed. APK version 0.2.0 uses production origin for release and remains unsigned; sign using the existing keystore. No emulator was launched.
+
+## Guard-owned cancellation (2026-12-20)
+
+Migration 011 and fresh seed defaults give cancellation request, empty confirmation, approval, and policy-controlled waiver to the security role. Admin and warehouse default roles cannot cancel; custom/direct grants remain configurable. Regression coverage checks denied admin/warehouse requests, guard attribution, and continued authorization after renaming the guard role. Weighing remains a separate permission and the default empty-weighing requirement is unchanged.

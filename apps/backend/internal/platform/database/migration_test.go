@@ -166,4 +166,14 @@ func TestVehicleIdentityUpgradeBackfillsWithoutInventingGateEntry(t *testing.T) 
 	if again.QRCode != vehicle.QRCode {
 		t.Fatal("migration rerun changed QR")
 	}
+
+	for role, want := range map[string]int64{"admin": 0, "gudang": 0, "timbang": 0, "satpam": 4} {
+		var count int64
+		if err := db.Table("role_permissions rp").Joins("JOIN roles r ON r.id=rp.role_id").Joins("JOIN permissions p ON p.id=rp.permission_id").Where("r.name=? AND p.key LIKE 'visits.cancel.%'", role).Count(&count).Error; err != nil {
+			t.Fatal(err)
+		}
+		if count != want {
+			t.Fatalf("upgraded role %s has %d cancellation grants, want %d", role, count, want)
+		}
+	}
 }

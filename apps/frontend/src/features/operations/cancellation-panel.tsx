@@ -71,7 +71,7 @@ export default function CancellationPanel({
               <dd>
                 {c.empty_confirmed_at
                   ? `${c.empty_confirmer_name} · ${date(c.empty_confirmed_at)} · ${c.empty_note}`
-                  : "Menunggu pemeriksaan gudang"}
+                  : "Menunggu pemeriksaan satpam"}
               </dd>
             </div>
             <div>
@@ -79,7 +79,7 @@ export default function CancellationPanel({
               <dd>
                 {c.approved_at
                   ? `${c.approver_name} · ${date(c.approved_at)} · ${c.approval_note}`
-                  : "Menunggu persetujuan"}
+                  : "Menunggu persetujuan satpam"}
               </dd>
             </div>
             <div>

@@ -14,6 +14,29 @@ import (
 func TestPermanentVehicleCancellationPostgres(t *testing.T) {
 	db, issuer, c, admin := setup(t)
 	t.Setenv("CANCEL_REQUIRE_WEIGHING", "true")
+	var guardRole, warehouseRole identity.Role
+	db.First(&guardRole, "name = ?", "satpam")
+	db.First(&warehouseRole, "name = ?", "gudang")
+	guardUser := identity.User{Name: "Satpam pembatalan", Username: "guard-cancel", PasswordHash: "unused", Active: true, Roles: []identity.Role{guardRole}}
+	warehouseUser := identity.User{Name: "Gudang", Username: "warehouse-cancel", PasswordHash: "unused", Active: true, Roles: []identity.Role{warehouseRole}}
+	for _, u := range []*identity.User{&guardUser, &warehouseUser} {
+		if err := db.Create(u).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	guard, err := issuer.Issue(guardUser)
+	if err != nil {
+		t.Fatal(err)
+	}
+	warehouse, err := issuer.Issue(warehouseUser)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Renaming the role must not affect permission-based authorization.
+	if err := db.Model(&guardRole).Update("name", "Security Operations").Error; err != nil {
+		t.Fatal(err)
+	}
+
 	var operator identity.User
 	db.First(&operator, "username = ?", "admin")
 	expedition := catalog.Expedition{Name: "Ekspedisi awal"}
@@ -45,21 +68,27 @@ func TestPermanentVehicleCancellationPostgres(t *testing.T) {
 		t.Fatal("duplicate gate scan created a visit")
 	}
 	path := "/visits/" + first.ID
+	for _, denied := range []string{admin, warehouse} {
+		for _, action := range []string{"/cancellation", "/cancellation/confirm-empty", "/cancellation/approve"} {
+			c.request("POST", path+action, denied, gin.H{}, 403)
+		}
+	}
+
 	c.request("POST", path+"/start", admin, gin.H{}, 200)
 	var load visits.Load
 	json.Unmarshal(c.request("POST", path+"/loads", admin, gin.H{"item_id": item.ID, "qty": 100}, 201), &load)
-	c.request("POST", path+"/cancellation", admin, gin.H{"reason": "Pesanan tidak jadi"}, 200)
+	c.request("POST", path+"/cancellation", guard, gin.H{"reason": "Pesanan tidak jadi"}, 200)
 	c.request("POST", path+"/loads", admin, gin.H{"item_id": item.ID, "qty": 1}, 409)
 	c.request("PATCH", fmt.Sprintf("%s/loads/%d", path, load.ID), admin, gin.H{"qty": 1, "reason": "Hapus jejak"}, 409)
 	c.request("POST", path+"/complete", admin, gin.H{}, 409)
 	c.request("POST", path+"/exit", admin, gin.H{}, 409)
-	c.request("POST", path+"/cancellation/approve", admin, gin.H{"note": "Belum diperiksa"}, 409)
+	c.request("POST", path+"/cancellation/approve", guard, gin.H{"note": "Belum diperiksa"}, 409)
 	c.request("POST", path+"/cancellation/weigh", admin, gin.H{"weight": 4000}, 409)
-	c.request("POST", path+"/cancellation/confirm-empty", admin, gin.H{"note": "Tidak lengkap", "empty_confirmed": true, "returns": []gin.H{}}, 422)
-	c.request("POST", path+"/cancellation/confirm-empty", admin, gin.H{"note": "Kurang jumlah", "empty_confirmed": true, "returns": []gin.H{{"load_id": load.ID, "qty": 99}}}, 422)
-	c.request("POST", path+"/cancellation/confirm-empty", admin, gin.H{"note": "Semua dikembalikan", "empty_confirmed": true, "returns": []gin.H{{"load_id": load.ID, "qty": 100}}}, 200)
-	c.request("POST", path+"/cancellation/approve", admin, gin.H{"note": "Tidak boleh waiver", "waive_weighing": true}, 422)
-	c.request("POST", path+"/cancellation/approve", admin, gin.H{"note": "Pembatalan disetujui"}, 200)
+	c.request("POST", path+"/cancellation/confirm-empty", guard, gin.H{"note": "Tidak lengkap", "empty_confirmed": true, "returns": []gin.H{}}, 422)
+	c.request("POST", path+"/cancellation/confirm-empty", guard, gin.H{"note": "Kurang jumlah", "empty_confirmed": true, "returns": []gin.H{{"load_id": load.ID, "qty": 99}}}, 422)
+	c.request("POST", path+"/cancellation/confirm-empty", guard, gin.H{"note": "Semua dikembalikan", "empty_confirmed": true, "returns": []gin.H{{"load_id": load.ID, "qty": 100}}}, 200)
+	c.request("POST", path+"/cancellation/approve", guard, gin.H{"note": "Tidak boleh waiver", "waive_weighing": true}, 422)
+	c.request("POST", path+"/cancellation/approve", guard, gin.H{"note": "Pembatalan disetujui"}, 200)
 	c.request("POST", path+"/exit", admin, gin.H{}, 409)
 	json.Unmarshal(c.request("POST", "/vehicles/"+vehicle.QRCode+"/entry", admin, body, 200), &again)
 	if again.ID != first.ID {
@@ -68,7 +97,7 @@ func TestPermanentVehicleCancellationPostgres(t *testing.T) {
 	c.request("POST", path+"/cancellation/weigh", admin, gin.H{"weight": 4000.125}, 200)
 	var closed visits.Visit
 	json.Unmarshal(c.request("POST", path+"/exit", admin, gin.H{}, 200), &closed)
-	if closed.Outcome != "cancelled" || closed.GateOut.Mode != "cancelled" || closed.Loads[0].Qty != 100 || len(closed.Cancellation.Returns) != 1 || closed.Cancellation.Returns[0].Qty != 100 {
+	if closed.Outcome != "cancelled" || closed.GateOut.Mode != "cancelled" || closed.Loads[0].Qty != 100 || len(closed.Cancellation.Returns) != 1 || closed.Cancellation.Returns[0].Qty != 100 || closed.Cancellation.RequestedBy != guardUser.ID || closed.Cancellation.ApprovedBy == nil || *closed.Cancellation.ApprovedBy != guardUser.ID {
 		t.Fatalf("cancellation did not preserve loads: %+v", closed)
 	}
 	c.request("POST", path+"/exit", admin, gin.H{}, 409)
@@ -102,11 +131,11 @@ func TestPermanentVehicleCancellationPostgres(t *testing.T) {
 	}
 	p2 := "/visits/" + second.ID
 	c.request("POST", p2+"/cancellation", token, gin.H{"reason": "Forbidden"}, 403)
-	c.request("POST", p2+"/cancellation", admin, gin.H{"reason": "Tidak jadi sebelum muat"}, 200)
-	c.request("POST", p2+"/cancellation/confirm-empty", admin, gin.H{"note": "Diperiksa kosong", "empty_confirmed": true}, 200)
+	c.request("POST", p2+"/cancellation", guard, gin.H{"reason": "Tidak jadi sebelum muat"}, 200)
+	c.request("POST", p2+"/cancellation/confirm-empty", guard, gin.H{"note": "Diperiksa kosong", "empty_confirmed": true}, 200)
 	t.Setenv("CANCEL_REQUIRE_WEIGHING", "false")
 	c.request("POST", p2+"/cancellation/approve", token, gin.H{"note": "Tidak punya permission waiver", "waive_weighing": true}, 403)
-	c.request("POST", p2+"/cancellation/approve", admin, gin.H{"note": "Kendaraan kosong tanpa timbang sesuai kebijakan", "waive_weighing": true}, 200)
+	c.request("POST", p2+"/cancellation/approve", guard, gin.H{"note": "Kendaraan kosong tanpa timbang sesuai kebijakan", "waive_weighing": true}, 200)
 	// Revoking server waiver before exit takes effect immediately.
 	t.Setenv("CANCEL_REQUIRE_WEIGHING", "true")
 	c.request("POST", p2+"/exit", admin, gin.H{}, 409)
