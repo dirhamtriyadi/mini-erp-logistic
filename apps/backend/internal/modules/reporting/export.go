@@ -27,7 +27,7 @@ func buildWorkbook(rows []visits.Visit, revisions []ReportRevision, events []vis
 		}
 	}
 	data := map[string][][]any{
-		"Kunjungan": {{"ID kunjungan", "Antrian", "Nopol", "Supir", "No HP", "Ekspedisi", "Status", "Daftar (WIB)", "Kosong (kg)", "Isi (kg)", "Netto (kg)", "Timbang (WIB)", "Petugas timbang ID", "Keluar (WIB)", "Satpam ID", "Nama satpam", "Hasil kunjungan", "Masuk (WIB)", "Satpam masuk", "Alasan batal", "Pengaju", "Pengajuan (WIB)", "Konfirmasi kosong", "Petugas pemeriksaan", "Catatan pemeriksaan", "Persetujuan lama (WIB)", "Penyetuju lama", "Catatan persetujuan lama", "Pengecualian timbang", "Timbang kosong batal (kg)", "Petugas timbang batal", "Timbang batal (WIB)", "Batal (WIB)", "Petugas pembatal", "Petugas pembatal ID", "Netto seharusnya (kg)", "Selisih netto (kg)", "Perbandingan netto", "Muatan tanpa acuan"}},
+		"Kunjungan": {{"ID kunjungan", "Antrian", "Nopol", "Supir", "No HP", "Ekspedisi", "Status", "Daftar (WIB)", "Kosong (kg)", "Isi (kg)", "Netto (kg)", "Timbang (WIB)", "Petugas timbang ID", "Keluar (WIB)", "Satpam ID", "Nama satpam", "Hasil kunjungan", "Masuk (WIB)", "Satpam masuk", "Alasan batal", "Pengaju", "Pengajuan (WIB)", "Konfirmasi kosong", "Petugas pemeriksaan", "Catatan pemeriksaan", "Persetujuan lama (WIB)", "Penyetuju lama", "Catatan persetujuan lama", "Pengecualian timbang", "Timbang kosong batal (kg)", "Petugas timbang batal", "Timbang batal (WIB)", "Batal (WIB)", "Petugas pembatal", "Petugas pembatal ID", "Netto seharusnya (kg)", "Selisih netto (kg)", "Perbandingan netto", "Muatan tanpa acuan", "Timbang kosong (WIB)", "Petugas timbang kosong ID", "Timbang isi (WIB)", "Petugas timbang isi ID"}},
 		"Muatan":    {{"ID kunjungan", "Antrian", "Nopol", "ID muatan", "Kode barang", "Nama barang", "Qty", "Satuan", "Dibuat (WIB)", "Diperbarui (WIB)", "Qty dikembalikan", "Qty keluar", "Berat acuan per satuan (kg)"}},
 		"Revisi":    {{"ID kunjungan", "Antrian", "ID revisi", "ID muatan", "Barang", "Satuan", "Qty lama", "Qty baru", "Petugas ID", "Nama petugas", "Alasan", "Tanggal (WIB)"}},
 		"Riwayat":   {{"ID kunjungan", "Antrian", "ID aktivitas", "Aktor", "Aktivitas", "Tanggal (WIB)"}},
@@ -38,7 +38,14 @@ func buildWorkbook(rows []visits.Visit, revisions []ReportRevision, events []vis
 		queues[v.ID] = v.QueueNumber
 		line := []any{v.ID, v.QueueNumber, visits.FormatPlate(v.Vehicle.Plate), v.DriverName, v.Phone, v.Expedition.Name, v.Status, date(v.CreatedAt), "", "", "", "", "", "", "", ""}
 		if w := v.Weighing; w != nil {
-			line[8], line[9], line[10], line[11], line[12] = w.EmptyWeight, w.LoadedWeight, w.NetWeight, date(w.CreatedAt), w.UserID
+			line[8], line[9], line[10] = optional(w.EmptyWeight), optional(w.LoadedWeight), optional(w.NetWeight)
+			if w.LoadedWeight != nil {
+				at := w.CreatedAt
+				if w.LoadedWeighedAt != nil {
+					at = *w.LoadedWeighedAt
+				}
+				line[11], line[12] = date(at), w.UserID
+			}
 		}
 		if g := v.GateOut; g != nil {
 			line[13], line[14], line[15] = date(g.CreatedAt), g.UserID, g.UserName
@@ -79,7 +86,17 @@ func buildWorkbook(rows []visits.Visit, revisions []ReportRevision, events []vis
 		if comparison.Difference != nil {
 			difference = *comparison.Difference
 		}
-		line = append(line, expected, difference, map[string]string{"equal": "Sesuai", "over": "Lebih", "under": "Kurang", "missing_reference": "Acuan belum lengkap", "not_weighed": "Belum ditimbang", "no_loads": "Belum ada muatan", "cancelled": "Batal"}[comparison.Status], comparison.MissingReferenceCount)
+		line = append(line, expected, difference, map[string]string{"equal": "Sesuai", "over": "Lebih", "under": "Kurang", "missing_reference": "Acuan belum lengkap", "not_weighed": "Belum ditimbang", "missing_empty": "Berat kosong belum ada", "no_loads": "Belum ada muatan", "cancelled": "Batal"}[comparison.Status], comparison.MissingReferenceCount)
+		steps := []any{"", "", "", ""}
+		if w := v.Weighing; w != nil {
+			if w.EmptyWeighedAt != nil {
+				steps[0], steps[1] = date(*w.EmptyWeighedAt), optional(w.EmptyWeighedBy)
+			}
+			if w.LoadedWeighedAt != nil {
+				steps[2], steps[3] = date(*w.LoadedWeighedAt), optional(w.LoadedWeighedBy)
+			}
+		}
+		line = append(line, steps...)
 		data["Kunjungan"] = append(data["Kunjungan"], line)
 		for _, l := range v.Loads {
 			var weight any
@@ -106,7 +123,7 @@ func buildWorkbook(rows []visits.Visit, revisions []ReportRevision, events []vis
 				return nil, err
 			}
 		}
-		if err := f.SetColWidth(name, "A", "AM", 22); err != nil {
+		if err := f.SetColWidth(name, "A", "AQ", 22); err != nil {
 			return nil, err
 		}
 	}
@@ -115,6 +132,14 @@ func buildWorkbook(rows []visits.Visit, revisions []ReportRevision, events []vis
 		return nil, err
 	}
 	return buf.Bytes(), nil
+}
+
+// optional renders a missing value as an empty cell.
+func optional[T any](value *T) any {
+	if value == nil {
+		return ""
+	}
+	return *value
 }
 
 func shipped(v visits.Visit, l visits.Load, returned float64) float64 {

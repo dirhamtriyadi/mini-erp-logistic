@@ -6,9 +6,18 @@ import { useRouter } from "next/navigation";
 import ManagementMenu from "./management-menu";
 import { useVisiblePolling } from "@/hooks/use-visible-polling";
 import { QRCodeSVG } from "qrcode.react";
-import { api, statuses, canExit, vehicleQR, type Visit } from "@/lib/api";
+import {
+  api,
+  statuses,
+  canExit,
+  vehicleQR,
+  weightText,
+  type VehicleType,
+  type Visit,
+} from "@/lib/api";
 import { can, type Principal } from "@/lib/access";
-import { itemsFor, type Item } from "./catalog";
+import { itemsFor, vehicleTypesFor, type Item } from "./catalog";
+import VehicleTypeForm from "./vehicle-type-form";
 import WeightComparisonPanel from "./weight-comparison";
 import CancellationPanel from "./cancellation-panel";
 import OperationForm from "./operation-form";
@@ -46,6 +55,8 @@ export default function VisitWorkspace({
   const [visit, setVisit] = useState<Visit | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [catalogError, setCatalogError] = useState("");
+  const [vehicleTypes, setVehicleTypes] = useState<VehicleType[]>([]);
+  const [vehicleTypeError, setVehicleTypeError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -97,6 +108,13 @@ export default function VisitWorkspace({
       .catch((e) => {
         if (live) setCatalogError(e.message);
       });
+    vehicleTypesFor(user.user_id)
+      .then((data) => {
+        if (live) setVehicleTypes(data);
+      })
+      .catch((e) => {
+        if (live) setVehicleTypeError(e.message);
+      });
     return () => {
       live = false;
     };
@@ -147,6 +165,8 @@ export default function VisitWorkspace({
         : !!user.phone && user.phone === visit.phone));
   const ready = !!visit && canExit(visit);
   const disabled = busy || !fresh;
+  const vehicleTypeName =
+    visit?.vehicle_type_name_at_load || visit?.vehicle_type?.name;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap gap-2">
@@ -211,7 +231,7 @@ export default function VisitWorkspace({
                       className={`rounded border p-3 text-sm ${index <= steps.indexOf(visit.status) ? "border-primary bg-primary/5" : "text-muted-foreground"}`}
                     >
                       {index + 1}.{" "}
-                      {step === "loaded" ? "Selesai muat" : statuses[step]}{" "}
+                      {step === "loaded" ? "Muat selesai" : statuses[step]}{" "}
                       {index <= steps.indexOf(visit.status) ? "✓" : ""}
                     </li>
                   ))}
@@ -259,6 +279,10 @@ export default function VisitWorkspace({
               <CardTitle>Data muatan</CardTitle>
             </CardHeader>
             <CardContent>
+              <p className="mb-3 text-sm">
+                Tipe mobil:{" "}
+                <strong>{vehicleTypeName || "Belum dipilih"}</strong>
+              </p>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
@@ -309,6 +333,17 @@ export default function VisitWorkspace({
               Mulai muat
             </Button>
           )}
+          {["queued", "loading"].includes(visit.status) &&
+            visit.weighing?.empty_weight == null &&
+            can(user, "weighings.create") && (
+              <OperationForm
+                kind="weigh-empty"
+                visit={visit}
+                items={items}
+                disabled={disabled}
+                submit={act}
+              />
+            )}
           {visit.status === "loading" && (
             <div className="grid gap-5 lg:grid-cols-2">
               {can(user, "loads.add") && (
@@ -339,6 +374,34 @@ export default function VisitWorkspace({
                   />
                 </div>
               )}
+              {can(user, "loads.add") && (
+                <div className="space-y-3">
+                  <FormError message={vehicleTypeError} />
+                  <Button
+                    variant="outline"
+                    disabled={busy}
+                    onClick={async () => {
+                      try {
+                        setVehicleTypes(
+                          await vehicleTypesFor(user.user_id, true),
+                        );
+                        setVehicleTypeError("");
+                      } catch (e) {
+                        setVehicleTypeError((e as Error).message);
+                      }
+                    }}
+                  >
+                    Perbarui master tipe mobil
+                  </Button>
+                  <VehicleTypeForm
+                    key={visit.vehicle_type_id ?? "none"}
+                    visit={visit}
+                    types={vehicleTypes}
+                    disabled={disabled}
+                    submit={act}
+                  />
+                </div>
+              )}
               {can(user, "loads.revise") && !!visit.loads?.length && (
                 <OperationForm
                   kind="revise"
@@ -349,12 +412,23 @@ export default function VisitWorkspace({
                 />
               )}
               {can(user, "loads.complete") && (
-                <Button
-                  disabled={disabled || !visit.loads?.length}
-                  onClick={() => setConfirmation("complete")}
-                >
-                  Selesai muat
-                </Button>
+                <div className="space-y-2">
+                  <Button
+                    disabled={
+                      disabled || !visit.loads?.length || !visit.vehicle_type_id
+                    }
+                    onClick={() => setConfirmation("complete")}
+                  >
+                    Muat selesai
+                  </Button>
+                  {(!visit.loads?.length || !visit.vehicle_type_id) && (
+                    <p className="text-sm text-muted-foreground">
+                      {!visit.loads?.length
+                        ? "Muatan belum diisi oleh gudang."
+                        : "Tipe mobil belum dipilih oleh gudang."}
+                    </p>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -380,15 +454,15 @@ export default function VisitWorkspace({
                 <dl className="grid gap-4 sm:grid-cols-3">
                   <div>
                     <dt>Kosong</dt>
-                    <dd>{visit.weighing.empty_weight} kg</dd>
+                    <dd>{weightText(visit.weighing.empty_weight)}</dd>
                   </div>
                   <div>
                     <dt>Isi</dt>
-                    <dd>{visit.weighing.loaded_weight} kg</dd>
+                    <dd>{weightText(visit.weighing.loaded_weight)}</dd>
                   </div>
                   <div>
                     <dt>Netto</dt>
-                    <dd>{visit.weighing.net_weight} kg</dd>
+                    <dd>{weightText(visit.weighing.net_weight)}</dd>
                   </div>
                 </dl>
               </CardContent>
@@ -422,7 +496,10 @@ export default function VisitWorkspace({
                       : "belum selesai"}
                   </li>
                   <li>
-                    Timbang: {visit.weighing ? "selesai" : "belum selesai"}
+                    Timbang isi:{" "}
+                    {visit.weighing?.loaded_weight != null
+                      ? "selesai"
+                      : "belum selesai"}
                   </li>
                 </ul>
               )}
@@ -472,7 +549,7 @@ export default function VisitWorkspace({
                   {formatPlate(visit.vehicle.plate)} · {visit.driver_name}.{" "}
                   {confirmation === "exit"
                     ? "Waktu dan nama petugas akan dicatat. Kendaraan tidak dapat dikeluarkan dua kali."
-                    : "Pastikan qty sudah benar. Muatan tidak dapat direvisi setelah selesai."}
+                    : "Pastikan qty dan tipe mobil sudah benar. Muatan tidak dapat direvisi setelah selesai."}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

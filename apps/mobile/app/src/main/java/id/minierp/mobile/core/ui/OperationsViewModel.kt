@@ -32,6 +32,7 @@ data class OperationsState(
     val vehicleTotal: Int = 0,
     val items: List<Item> = emptyList(),
     val expeditions: List<Expedition> = emptyList(),
+    val vehicleTypes: List<VehicleType> = emptyList(),
     val page: Int = 1,
     val total: Int = 0,
 ) {
@@ -116,6 +117,8 @@ class OperationsViewModel : ViewModel() {
                 repository.api.visits(query, page, statusFilter, sortBy, order)
             else ApiResponse(true, "OK", emptyList(), PageMeta(page, 50, 0, 0, false, false))
         val items = if (user.can("items.read")) repository.items() else emptyList()
+        val vehicleTypes =
+            if (user.can("vehicle_types.read") || user.can("vehicle_types.manage")) repository.vehicleTypes() else emptyList()
         val expeditions =
             if (user.can("expeditions.read")) repository.expeditions() else emptyList()
         mutable.update {
@@ -124,6 +127,7 @@ class OperationsViewModel : ViewModel() {
                 visits = visits.data,
                 items = items,
                 expeditions = expeditions,
+                vehicleTypes = vehicleTypes,
                 page = page,
                 total = visits.meta?.total ?: 0,
             )
@@ -193,6 +197,13 @@ class OperationsViewModel : ViewModel() {
         repository.api.action(id, action, body)
         val visit = repository.api.visit(id).data
         mutable.update { it.copy(selected = visit) }
+        reload()
+    }
+
+    fun setVehicleType(vehicleType: Long) = run {
+        val id = mutable.value.selected?.id ?: return@run
+        val visit = repository.api.setVehicleType(id, mapOf("vehicle_type_id" to vehicleType)).data
+        mutable.update { it.copy(selected = visit, message = "Tipe mobil disimpan") }
         reload()
     }
 

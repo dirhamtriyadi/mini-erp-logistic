@@ -28,9 +28,9 @@ Semua endpoint berada di `/api/v1`.
 | POST `/admin/trash/{resource}/purge`      | `trash.read` + `trash.purge`   | `{"ids":[1,2]}`                                            |
 | POST `/admin/users/{user}/reset-password` | `users.reset_password`         | `{"new_password":"password-baru"}`                         |
 
-Setiap operasi juga memerlukan permission pengelolaan asal: `access.manage` untuk users/roles/reset password, `items.manage` untuk barang, `expeditions.manage` untuk ekspedisi. Permission dapat diberikan melalui role atau langsung pada user. Permission khusus tidak memberikan akses pengelolaan sumber daya secara otomatis.
+Setiap operasi juga memerlukan permission pengelolaan asal: `access.manage` untuk users/roles/reset password, `items.manage` untuk barang, `expeditions.manage` untuk ekspedisi, `vehicle_types.manage` untuk tipe mobil. Permission dapat diberikan melalui role atau langsung pada user. Permission khusus tidak memberikan akses pengelolaan sumber daya secara otomatis.
 
-Resource Sampah hanya menerima `users`, `roles`, `items`, `expeditions`. GET memakai envelope/pagination standar; mutasi sukses mengembalikan `data.affected`. Reset password mengembalikan 204. Swagger memuat endpoint dan DTO ini.
+Resource Sampah hanya menerima `users`, `roles`, `items`, `expeditions`, `vehicle_types`. GET memakai envelope/pagination standar; mutasi sukses mengembalikan `data.affected`. Reset password mengembalikan 204. Swagger memuat endpoint dan DTO ini.
 
 ## Reset password
 

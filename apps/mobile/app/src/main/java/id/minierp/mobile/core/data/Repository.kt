@@ -28,6 +28,24 @@ class Repository {
             .create(LogisticsApi::class.java)
     private var cachedItems: List<Item>? = null
     private var itemsAt = 0L
+    private var cachedVehicleTypes: List<VehicleType>? = null
+    private var vehicleTypesAt = 0L
+
+    suspend fun vehicleTypes(): List<VehicleType> {
+        if (cachedVehicleTypes == null || System.currentTimeMillis() - vehicleTypesAt > 300000) {
+            val types = mutableListOf<VehicleType>()
+            var page = 1
+            do {
+                val result = api.vehicleTypes(page)
+                types.addAll(result.data)
+                page++
+                val more = result.meta?.has_next == true
+            } while (more)
+            cachedVehicleTypes = types
+            vehicleTypesAt = System.currentTimeMillis()
+        }
+        return cachedVehicleTypes.orEmpty()
+    }
 
     suspend fun items(): List<Item> {
         if (cachedItems == null || System.currentTimeMillis() - itemsAt > 300000) {
@@ -60,11 +78,12 @@ class Repository {
     fun invalidateCatalog() {
         cachedItems = null
         itemsAt = 0L
+        cachedVehicleTypes = null
+        vehicleTypesAt = 0L
     }
 
     fun clear() {
         token = null
-        cachedItems = null
-        itemsAt = 0L
+        invalidateCatalog()
     }
 }

@@ -29,8 +29,8 @@ stateDiagram-v2
   [*] --> registered: driver daftar
   registered --> queued: otomatis dalam transaksi registrasi
   queued --> loading: gudang mulai
-  loading --> loaded: muatan tidak kosong
-  loaded --> weighed: berat valid
+  loading --> loaded: checker, ada muatan dan tipe mobil
+  loaded --> weighed: timbang isi
   weighed --> waiting_exit: otomatis dalam transaksi timbang
   waiting_exit --> exited: satpam konfirmasi
   exited --> [*]
@@ -40,7 +40,7 @@ Tujuh tahap dicatat dalam audit berurutan. `registered` dan `weighed` adalah tah
 
 Transaksi GORM mengunci baris kunjungan dengan `SELECT FOR UPDATE`. Update qty, audit revisi, penimbangan, serta gate out berjalan atomik. Unique constraint penimbangan/gate out menjadi lapisan tambahan terhadap duplikasi. Retry aksi final menghasilkan konflik; klien harus mengambil ulang detail, bukan menganggap kegagalan jaringan berarti aksi belum tersimpan.
 
-Qty dan berat memakai `NUMERIC(14,3)` di PostgreSQL. API menolak nilai negatif, nol, terlalu besar, non-finite, dan presisi lebih dari tiga desimal. Berat isi harus lebih besar dari kosong. Netto dihitung server. Nilai Go/JSON memakai float64 dengan batas/pembulatan tiga desimal; jika nanti membutuhkan presisi akuntansi atau uang, gunakan decimal/string end-to-end.
+Qty dan berat memakai `NUMERIC(14,3)` di PostgreSQL. API menolak nilai negatif, nol, terlalu besar, non-finite, dan presisi lebih dari tiga desimal. Timbang kosong opsional (selama queued/loading, tanpa mengubah status); bila ada, berat isi harus lebih besar. Netto dihitung server, null tanpa berat kosong. Nilai Go/JSON memakai float64 dengan batas/pembulatan tiga desimal; jika nanti membutuhkan presisi akuntansi atau uang, gunakan decimal/string end-to-end.
 
 Audit menyimpan actor, action, dan timestamp; revisi menyimpan qty lama/baru, alasan, serta pengguna. Aplikasi tidak menyediakan endpoint penghapusan audit. Ini bukan ledger tahan manipulasi oleh DBA: pisahkan hak akses database/arsip audit jika membutuhkan persyaratan kepatuhan lebih ketat.
 

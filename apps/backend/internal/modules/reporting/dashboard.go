@@ -33,7 +33,7 @@ func dashboardSnapshot(db *gorm.DB) (DashboardData, error) {
 		return tx.Raw(`SELECT e.id AS expedition_id, e.name AS expedition_name,
    sum(w.net_weight) AS net_weight, count(w.id) AS vehicles
    FROM weighings w JOIN visits v ON v.id=w.visit_id JOIN expeditions e ON e.id=v.expedition_id
-   WHERE v.deleted_at IS NULL AND v.status NOT IN ('cancel_requested','cancelled_waiting_exit') AND v.outcome <> 'cancelled' AND (w.created_at AT TIME ZONE 'Asia/Jakarta')::date = (now() AT TIME ZONE 'Asia/Jakarta')::date
+   WHERE v.deleted_at IS NULL AND v.status NOT IN ('cancel_requested','cancelled_waiting_exit') AND v.outcome <> 'cancelled' AND w.net_weight IS NOT NULL AND (COALESCE(w.loaded_weighed_at, w.created_at) AT TIME ZONE 'Asia/Jakarta')::date = (now() AT TIME ZONE 'Asia/Jakarta')::date
    GROUP BY e.id,e.name ORDER BY net_weight DESC,e.id`).Scan(&data.ExpeditionTonnage).Error
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	return data, err

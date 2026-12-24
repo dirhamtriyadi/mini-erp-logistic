@@ -16,6 +16,11 @@ func handle(db *gorm.DB, fn func(API, *gin.Context)) gin.HandlerFunc {
 func RegisterRoutes(group *gin.RouterGroup, db *gorm.DB) {
 	group.GET("/items", identity.RequireAny("items.read", "items.manage"), handle(db, API.items))
 	group.GET("/items/:item", identity.RequireAny("items.read", "items.manage"), handle(db, API.item))
+	group.GET("/vehicle-types", identity.RequireAny("vehicle_types.read", "vehicle_types.manage"), handle(db, API.vehicleTypes))
+	group.GET("/vehicle-types/:vehicle_type", identity.RequireAny("vehicle_types.read", "vehicle_types.manage"), handle(db, API.vehicleType))
+	group.POST("/admin/vehicle-types", identity.RequireAny("vehicle_types.manage"), handle(db, API.createVehicleType))
+	group.PATCH("/admin/vehicle-types/:vehicle_type", identity.RequireAny("vehicle_types.manage"), handle(db, API.updateVehicleType))
+	group.DELETE("/admin/vehicle-types/:vehicle_type", identity.RequireAny("vehicle_types.manage"), handle(db, API.deleteVehicleType))
 	group.GET("/expeditions", identity.RequireAny("expeditions.read", "expeditions.manage"), handle(db, API.expeditions))
 	group.GET("/expeditions/:expedition", identity.RequireAny("expeditions.read", "expeditions.manage"), handle(db, API.expedition))
 	group.POST("/admin/items", identity.RequireAny("items.manage"), handle(db, API.createItem))

@@ -35,7 +35,7 @@ Tidak tersedia pembukaan kembali pembatalan atau pengurangan sebagian muatan unt
 | `vehicles.manage`       | Daftar identitas kendaraan oleh petugas              | admin, satpam                  |
 | `gate_in.create`        | Konfirmasi masuk, snapshot identitas, buat kunjungan | admin, satpam                  |
 | `visits.cancel.request` | Batalkan langsung dengan alasan                      | satpam                         |
-| `weighings.create`      | Timbang normal atau kosong pembatalan                | admin, timbang                 |
+| `weighings.create`      | Timbang kosong/isi atau kosong pembatalan            | admin, timbang                 |
 | `gate_out.create`       | Konfirmasi keluar normal/batal                       | admin, satpam                  |
 
 Role tetap dinamis; izin dapat diberikan langsung ke user. Role khusus perlu diberi izin baru melalui halaman akses, termasuk `expeditions.read` untuk formulir identitas dan `visits.read` untuk operasional. Migration 011 memindahkan seluruh izin keputusan pembatalan bawaan ke satpam dan mencabutnya dari role admin/gudang/timbang; seeder tidak perlu dijalankan ulang dan password tidak diubah. Sesi supir tidak dapat memperoleh hak petugas meskipun role defaultnya salah diberi permission petugas.

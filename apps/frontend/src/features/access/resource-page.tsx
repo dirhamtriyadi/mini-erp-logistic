@@ -220,7 +220,7 @@ export default function ResourcePage<T extends { id: number }>({
                 <option value="desc">Menurun</option>
               </select>
             </label>
-            {["users", "items"].includes(resource) && (
+            {["users", "items", "vehicle-types"].includes(resource) && (
               <label>
                 Status
                 <select

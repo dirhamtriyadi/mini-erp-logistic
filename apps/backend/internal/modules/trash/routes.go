@@ -38,7 +38,7 @@ func RegisterRoutes(group *gin.RouterGroup, db *gorm.DB) {
 				response.Error(c, 403, "Tidak memiliki izin Sampah", nil)
 				return
 			}
-			key, ok := map[string]string{"users": "access.manage", "roles": "access.manage", "items": "items.manage", "expeditions": "expeditions.manage"}[resource]
+			key, ok := map[string]string{"users": "access.manage", "roles": "access.manage", "items": "items.manage", "expeditions": "expeditions.manage", "vehicle_types": "vehicle_types.manage"}[resource]
 			if !ok {
 				response.Error(c, 404, "Jenis sampah tidak tersedia", nil)
 				return

@@ -19,6 +19,8 @@ data class Item(val id: Long, val name: String, val unit: String, val unit_weigh
 
 data class Expedition(val id: Long, val name: String)
 
+data class VehicleType(val id: Long, val name: String, val active: Boolean = true)
+
 data class Vehicle(val plate: String, val qr_code: String? = null)
 data class VehicleIdentity(val id: Long, val qr_code: String, val plate: String, val driver_name: String, val phone: String, val expedition_id: Long?, val expedition: Expedition?)
 data class ActiveVisitSummary(val id: String, val queue_number: String, val status: String)
@@ -29,7 +31,14 @@ data class Cancellation(val reason: String, val requester_name: String, val crea
 
 data class Load(val id: Long, val item: Item, val qty: Double, val unit: String, val unit_weight_kg:Double?=null)
 
-data class Weighing(val empty_weight: Double, val loaded_weight: Double, val net_weight: Double)
+// Timbang kosong opsional: berat bisa null sampai masing-masing penimbangan tercatat.
+data class Weighing(
+    val empty_weight: Double?,
+    val loaded_weight: Double?,
+    val net_weight: Double?,
+    val empty_weighed_at: String? = null,
+    val loaded_weighed_at: String? = null,
+)
 
 data class GateOut(val user_id: Long, val user_name: String, val created_at: String)
 
@@ -49,6 +58,8 @@ data class Visit(
     val cancellation_weighing_required: Boolean = false,
     val outcome: String? = null,
  val weight_comparison:WeightComparison?=null,
+    val vehicle_type_id: Long? = null,
+    val vehicle_type_name_at_load: String? = null,
 )
 
 data class VisitPage(val data: List<Visit>, val total: Int, val page: Int)
@@ -60,7 +71,7 @@ val statusLabels =
         "loading" to "Proses muat",
         "loaded" to "Menunggu timbang",
         "weighed" to "Selesai timbang",
-        "waiting_exit" to "Menunggu keluar",
+        "waiting_exit" to "Parkir · urus surat jalan",
         "exited" to "Keluar",
         "cancel_requested" to "Pengajuan batal muat",
         "cancelled_waiting_exit" to "Batal · menunggu keluar",
@@ -85,7 +96,7 @@ data class ApiResponse<T>(
 fun Visit.canExit(): Boolean {
     val c = cancellation
     if (status == "cancelled_waiting_exit") return c?.cancelled_at != null && c.empty_confirmed_at != null
-    return status in listOf("weighed", "waiting_exit") && weighing != null && !loads.isNullOrEmpty()
+    return status in listOf("weighed", "waiting_exit") && weighing?.loaded_weight != null && !loads.isNullOrEmpty()
 }
 
 data class TrashEntry(val id: String, val name: String, val deleted_at: String)

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Package, Truck, ArrowUpRight } from "lucide-react";
+import { Package, Truck, Car, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 const entries = [
@@ -18,10 +18,17 @@ const entries = [
       "Kelola perusahaan angkutan, alamat, dan kontak yang digunakan saat registrasi kendaraan.",
     icon: Truck,
   },
+  {
+    key: "vehicle-types",
+    title: "Tipe mobil",
+    description:
+      "Kelola daftar tipe mobil yang dipilih gudang pada proses muat.",
+    icon: Car,
+  },
 ];
 export default function MasterData({ permissions }: { permissions: string[] }) {
   const allowed = entries.filter((e) =>
-    permissions.includes(`${e.key}.manage`),
+    permissions.includes(`${e.key.replace("-", "_")}.manage`),
   );
   if (!allowed.length) return <p>Akses Master Data tidak tersedia.</p>;
   return (

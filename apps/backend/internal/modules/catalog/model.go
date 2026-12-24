@@ -1,6 +1,10 @@
 package catalog
 
-import "gorm.io/gorm"
+import (
+	"time"
+
+	"gorm.io/gorm"
+)
 
 type Expedition struct {
 	DeletedAt gorm.DeletedAt `json:"-" swaggerignore:"true"`
@@ -18,4 +22,13 @@ type Item struct {
 	Name         string         `json:"name"`
 	Unit         string         `json:"unit"`
 	Active       bool           `json:"active"`
+}
+
+type VehicleType struct {
+	DeletedAt gorm.DeletedAt `json:"-" swaggerignore:"true"`
+	ID        uint           `json:"id"`
+	Name      string         `json:"name"`
+	Active    bool           `json:"active"`
+	CreatedAt time.Time      `json:"created_at"`
+	UpdatedAt time.Time      `json:"updated_at"`
 }

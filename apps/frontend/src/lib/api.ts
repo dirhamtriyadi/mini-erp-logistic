@@ -99,13 +99,34 @@ export type WeightComparison = {
     | "no_loads"
     | "missing_reference"
     | "not_weighed"
+    | "missing_empty"
     | "equal"
     | "over"
     | "under"
     | "cancelled";
   missing_reference_count: number;
 };
+export type VehicleType = { id: number; name: string; active: boolean };
+export type Weighing = {
+  id: number;
+  visit_id: string;
+  user_id: number;
+  created_at: string;
+  empty_weight: number | null;
+  loaded_weight: number | null;
+  net_weight: number | null;
+  empty_weighed_by: number | null;
+  empty_weighed_at: string | null;
+  loaded_weighed_by: number | null;
+  loaded_weighed_at: string | null;
+};
+export function weightText(value?: number | null) {
+  return value == null ? "—" : `${value} kg`;
+}
 export type Visit = {
+  vehicle_type_id?: number | null;
+  vehicle_type_name_at_load?: string;
+  vehicle_type?: VehicleType | null;
   weight_comparison?: WeightComparison;
   driver_session_id?: string;
   id: string;
@@ -127,11 +148,7 @@ export type Visit = {
     unit_weight_kg?: number | null;
     item: { id: number; name: string };
   }[];
-  weighing?: {
-    empty_weight: number;
-    loaded_weight: number;
-    net_weight: number;
-  };
+  weighing?: Weighing | null;
   gate_out?: { user_id: number; user_name: string; created_at: string };
 };
 export const statuses: Record<string, string> = {
@@ -140,7 +157,7 @@ export const statuses: Record<string, string> = {
   loading: "Proses muat",
   loaded: "Menunggu timbang",
   weighed: "Selesai timbang",
-  waiting_exit: "Menunggu keluar",
+  waiting_exit: "Parkir · urus surat jalan",
   exited: "Keluar",
   cancel_requested: "Pengajuan batal muat",
   cancelled_waiting_exit: "Batal · menunggu keluar",
@@ -191,7 +208,7 @@ export function canExit(visit: Visit) {
   }
   return (
     ["waiting_exit", "weighed"].includes(visit.status) &&
-    !!visit.weighing &&
+    visit.weighing?.loaded_weight != null &&
     !!visit.loads?.length
   );
 }

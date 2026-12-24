@@ -40,9 +40,11 @@ export default function WeightComparisonPanel({
               <div>
                 <dt>Netto timbang</dt>
                 <dd className="font-semibold">
-                  {c.actual_net_weight == null
-                    ? "Belum ditimbang"
-                    : kg(c.actual_net_weight)}
+                  {c.status === "missing_empty"
+                    ? "Berat kosong belum ada"
+                    : c.actual_net_weight == null
+                      ? "Belum ditimbang"
+                      : kg(c.actual_net_weight)}
                 </dd>
               </div>
             </dl>
@@ -58,6 +60,12 @@ export default function WeightComparisonPanel({
               </p>
             )}
             {c.status === "no_loads" && <p>Belum ada muatan.</p>}
+            {c.status === "missing_empty" && (
+              <p className="text-amber-700 dark:text-amber-400">
+                Timbang kosong tidak dicatat, sehingga netto dan selisih tidak
+                dapat dihitung.
+              </p>
+            )}
             <p className="text-sm text-muted-foreground">
               Netto seharusnya = total qty × berat acuan per satuan. Selisih =
               netto timbang − netto seharusnya. Acuan mengikuti berat saat

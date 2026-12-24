@@ -10,7 +10,12 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
-type Kind = "items" | "expeditions";
+type Kind = "items" | "expeditions" | "vehicle-types";
+const names = {
+  items: "Barang",
+  expeditions: "Ekspedisi",
+  "vehicle-types": "Tipe mobil",
+};
 type RecordData = {
   id: number;
   name: string;
@@ -77,7 +82,9 @@ function CatalogForm({
   const fields =
     kind === "items"
       ? (["code", "name", "unit", "unit_weight_kg"] as const)
-      : (["name", "address", "phone"] as const);
+      : kind === "expeditions"
+        ? (["name", "address", "phone"] as const)
+        : (["name"] as const);
   const labels = {
     name: "Nama",
     code: "Kode barang",
@@ -103,11 +110,16 @@ function CatalogForm({
                   ),
                   ...(row ? { active: values.active } : {}),
                 }
-              : {
-                  name: values.name,
-                  address: values.address,
-                  phone: values.phone,
-                };
+              : kind === "expeditions"
+                ? {
+                    name: values.name,
+                    address: values.address,
+                    phone: values.phone,
+                  }
+                : {
+                    name: values.name,
+                    ...(row ? { active: values.active } : {}),
+                  };
           await api(
             `/admin/${kind}${row ? `/${row.id}` : ""}`,
             body,
@@ -139,14 +151,14 @@ function CatalogForm({
           Berat disimpan sebagai acuan saat muatan ditambahkan.
         </p>
       )}
-      {kind === "items" && row && (
+      {kind !== "expeditions" && row && (
         <label className="flex items-center gap-2">
           <input type="checkbox" {...form.register("active")} />
-          Barang aktif
+          {names[kind]} aktif
         </label>
       )}
       <Button disabled={form.formState.isSubmitting}>
-        Simpan {kind === "items" ? "barang" : "ekspedisi"}
+        Simpan {names[kind].toLowerCase()}
       </Button>
     </form>
   );
@@ -159,11 +171,12 @@ export default function CatalogPage({
   onChange: () => void;
 }) {
   const item = kind === "items";
+  const vehicleType = kind === "vehicle-types";
   return (
     <ResourcePage<RecordData>
       resource={kind}
       readEndpoint={`/${kind}`}
-      label={item ? "Barang" : "Ekspedisi"}
+      label={names[kind]}
       onChange={onChange}
       sortFields={[
         { value: "id", label: "ID" },
@@ -175,20 +188,12 @@ export default function CatalogPage({
               { value: "unit_weight_kg", label: "Berat per satuan" },
             ]
           : []),
+        ...(vehicleType ? [{ value: "active", label: "Status" }] : []),
       ]}
       columns={
-        item
+        vehicleType
           ? [
-              { label: "Kode", render: (r) => r.code },
               { label: "Nama", render: (r) => r.name },
-              { label: "Satuan", render: (r) => r.unit },
-              {
-                label: "Berat / satuan",
-                render: (r) =>
-                  r.unit_weight_kg == null
-                    ? "Belum diisi"
-                    : `${r.unit_weight_kg} kg / ${r.unit}`,
-              },
               {
                 label: "Status",
                 render: (r) => (
@@ -198,11 +203,32 @@ export default function CatalogPage({
                 ),
               },
             ]
-          : [
-              { label: "Nama", render: (r) => r.name },
-              { label: "Alamat", render: (r) => r.address || "—" },
-              { label: "Telepon", render: (r) => r.phone || "—" },
-            ]
+          : item
+            ? [
+                { label: "Kode", render: (r) => r.code },
+                { label: "Nama", render: (r) => r.name },
+                { label: "Satuan", render: (r) => r.unit },
+                {
+                  label: "Berat / satuan",
+                  render: (r) =>
+                    r.unit_weight_kg == null
+                      ? "Belum diisi"
+                      : `${r.unit_weight_kg} kg / ${r.unit}`,
+                },
+                {
+                  label: "Status",
+                  render: (r) => (
+                    <Badge variant="secondary">
+                      {r.active ? "Aktif" : "Nonaktif"}
+                    </Badge>
+                  ),
+                },
+              ]
+            : [
+                { label: "Nama", render: (r) => r.name },
+                { label: "Alamat", render: (r) => r.address || "—" },
+                { label: "Telepon", render: (r) => r.phone || "—" },
+              ]
       }
       detail={(r) => (
         <dl className="grid gap-3">
@@ -210,7 +236,12 @@ export default function CatalogPage({
             <dt className="text-muted-foreground">Nama</dt>
             <dd>{r.name}</dd>
           </div>
-          {item ? (
+          {vehicleType ? (
+            <div>
+              <dt className="text-muted-foreground">Status</dt>
+              <dd>{r.active ? "Aktif" : "Nonaktif"}</dd>
+            </div>
+          ) : item ? (
             <>
               <div>
                 <dt className="text-muted-foreground">Kode · Satuan</dt>
@@ -252,9 +283,11 @@ export default function CatalogPage({
         />
       )}
       deleteDescription={
-        item
-          ? "Pindahkan barang ini ke Sampah? Barang tidak tersedia untuk muatan baru. Riwayat muatan tetap tersimpan dan data dapat dipulihkan."
-          : "Pindahkan ekspedisi ini ke Sampah? Ekspedisi tidak tersedia untuk pendaftaran baru. Riwayat kunjungan tetap tersimpan dan data dapat dipulihkan."
+        vehicleType
+          ? "Pindahkan tipe mobil ini ke Sampah? Tipe tidak tersedia untuk muatan baru. Riwayat kunjungan tetap tersimpan dan data dapat dipulihkan."
+          : item
+            ? "Pindahkan barang ini ke Sampah? Barang tidak tersedia untuk muatan baru. Riwayat muatan tetap tersimpan dan data dapat dipulihkan."
+            : "Pindahkan ekspedisi ini ke Sampah? Ekspedisi tidak tersedia untuk pendaftaran baru. Riwayat kunjungan tetap tersimpan dan data dapat dipulihkan."
       }
     />
   );

@@ -18,7 +18,7 @@ export function amount(value: string) {
     ? n
     : null;
 }
-type Kind = "load" | "revise" | "weigh";
+type Kind = "load" | "revise" | "weigh-empty" | "weigh";
 type Props = {
   kind: Kind;
   visit: Visit;
@@ -37,6 +37,8 @@ export default function OperationForm({
   disabled,
   submit,
 }: Props) {
+  const weighs = kind === "weigh" || kind === "weigh-empty";
+  const recordedEmpty = visit.weighing?.empty_weight ?? null;
   const schema = z
     .object({
       item: z.string(),
@@ -49,7 +51,7 @@ export default function OperationForm({
     .superRefine((v, ctx) => {
       const error = (key: string, message: string) =>
         ctx.addIssue({ code: "custom", path: [key], message });
-      if (kind !== "weigh" && amount(v.qty) === null)
+      if (!weighs && amount(v.qty) === null)
         error("qty", "Qty positif, maksimal 3 desimal, kurang dari 100 miliar");
       if (kind === "load" && !items.some((i) => String(i.id) === v.item))
         error("item", "Pilih barang");
@@ -58,16 +60,18 @@ export default function OperationForm({
           error("load", "Pilih muatan");
         if (v.reason.length < 3) error("reason", "Alasan minimal 3 karakter");
       }
+      if (kind === "weigh-empty" && amount(v.empty) === null)
+        error("empty", "Berat kosong positif, maksimal 3 desimal");
       if (kind === "weigh") {
-        const empty = amount(v.empty);
+        const skipped = recordedEmpty === null && !v.empty.trim();
+        const empty = recordedEmpty ?? amount(v.empty);
         const loaded = amount(v.loaded);
-        if (empty === null)
+        if (!skipped && empty === null)
           error("empty", "Berat kosong positif, maksimal 3 desimal");
-        if (loaded === null || (empty !== null && loaded <= empty))
-          error(
-            "loaded",
-            "Berat isi harus lebih besar dari kosong, maksimal 3 desimal",
-          );
+        if (loaded === null)
+          error("loaded", "Berat isi positif, maksimal 3 desimal");
+        else if (empty !== null && loaded <= empty)
+          error("loaded", "Berat isi harus lebih besar dari kosong");
       }
     });
   const form = useForm<z.infer<typeof schema>>({
@@ -85,7 +89,7 @@ export default function OperationForm({
     control: form.control,
     name: ["item", "empty", "loaded", "load"],
   });
-  const a = amount(empty);
+  const a = recordedEmpty ?? amount(empty);
   const b = amount(loaded);
   const error = (key: keyof z.infer<typeof schema>) => (
     <span className="text-sm text-destructive">
@@ -100,7 +104,9 @@ export default function OperationForm({
             ? "Tambah muatan"
             : kind === "revise"
               ? "Revisi qty"
-              : "Penimbangan"}
+              : kind === "weigh-empty"
+                ? "Timbang kosong (opsional)"
+                : "Timbang isi"}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -118,10 +124,16 @@ export default function OperationForm({
                       { qty: amount(values.qty), reason: values.reason },
                       "PATCH",
                     )
-                  : await submit("weigh", {
-                      empty_weight: amount(values.empty),
-                      loaded_weight: amount(values.loaded),
-                    });
+                  : kind === "weigh-empty"
+                    ? await submit("weigh-empty", {
+                        empty_weight: amount(values.empty),
+                      })
+                    : await submit("weigh", {
+                        loaded_weight: amount(values.loaded),
+                        ...(recordedEmpty === null && values.empty.trim()
+                          ? { empty_weight: amount(values.empty) }
+                          : {}),
+                      });
             if (success) form.reset();
           })}
         >
@@ -193,7 +205,7 @@ export default function OperationForm({
                 )}
               </>
             )}
-            {kind !== "weigh" && (
+            {!weighs && (
               <label>
                 {kind === "load" ? "Qty" : "Qty baru"}
                 <Input inputMode="decimal" {...form.register("qty")} />
@@ -207,13 +219,26 @@ export default function OperationForm({
                 {error("reason")}
               </label>
             )}
+            {kind === "weigh-empty" && (
+              <label>
+                Berat kosong (kg)
+                <Input inputMode="decimal" {...form.register("empty")} />
+                {error("empty")}
+              </label>
+            )}
             {kind === "weigh" && (
               <>
-                <label>
-                  Berat kosong (kg)
-                  <Input inputMode="decimal" {...form.register("empty")} />
-                  {error("empty")}
-                </label>
+                {recordedEmpty !== null ? (
+                  <p>
+                    Berat kosong tercatat: <strong>{recordedEmpty} kg</strong>
+                  </p>
+                ) : (
+                  <label>
+                    Berat kosong (kg, opsional)
+                    <Input inputMode="decimal" {...form.register("empty")} />
+                    {error("empty")}
+                  </label>
+                )}
                 <label>
                   Berat isi (kg)
                   <Input inputMode="decimal" {...form.register("loaded")} />
@@ -251,7 +276,9 @@ export default function OperationForm({
                 ? "Simpan muatan"
                 : kind === "revise"
                   ? "Simpan revisi"
-                  : "Simpan timbang"}
+                  : kind === "weigh-empty"
+                    ? "Simpan timbang kosong"
+                    : "Simpan timbang isi"}
             </Button>
           </fieldset>
         </form>

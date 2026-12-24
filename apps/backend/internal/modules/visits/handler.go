@@ -47,7 +47,7 @@ func (a API) list(c *gin.Context) {
 	if !ok {
 		return
 	}
-	q := a.DB.WithContext(c.Request.Context()).Model(&Visit{}).Joins("JOIN vehicles ON vehicles.id = visits.vehicle_id").Preload("Vehicle", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Expedition", func(db *gorm.DB) *gorm.DB { return db.Unscoped() })
+	q := a.DB.WithContext(c.Request.Context()).Model(&Visit{}).Joins("JOIN vehicles ON vehicles.id = visits.vehicle_id").Preload("Vehicle", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Expedition", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("VehicleType", func(db *gorm.DB) *gorm.DB { return db.Unscoped() })
 	if !identity.Current(c).Can("visits.read") {
 		if identity.Current(c).DriverSessionID != "" {
 			q = q.Where("visits.driver_session_id = ?", identity.Current(c).DriverSessionID)
@@ -426,7 +426,7 @@ func (a API) revise(c *gin.Context) {
 // @Summary weigh
 // @Tags Weighing
 // @Produce json
-// @Description Required permission: weighings.create
+// @Description Required permission: weighings.create. Status must be loaded. empty_weight is optional; a value different from the recorded empty weight returns 409. net_weight is null without an empty weight.
 // @Security BearerAuth
 // @Param id path string true "Resource ID"
 // @Accept json
@@ -463,6 +463,76 @@ func (a API) weigh(c *gin.Context) {
 	response.Created(c, "/api/v1/visits/"+c.Param("id")+"/weighing", row)
 }
 
+// weighEmpty godoc
+// @Summary weighEmpty
+// @Tags Weighing
+// @Produce json
+// @Description Required permission: weighings.create. Optional first weighing while queued or loading; 409 if already recorded.
+// @Security BearerAuth
+// @Param id path string true "Resource ID"
+// @Accept json
+// @Param body body FirstWeighInput true "Request body"
+// @Success 201 {object} response.Envelope{data=Weighing}
+// @Header 201 {string} Location "URI of the created resource"
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 404 {object} response.Envelope
+// @Failure 409 {object} response.Envelope
+// @Failure 413 {object} response.Envelope
+// @Failure 415 {object} response.Envelope
+// @Failure 422 {object} response.Envelope
+// @Failure 429 {object} response.Envelope
+// @Failure 500 {object} response.Envelope
+// @Failure 503 {object} response.Envelope
+// @Router /api/v1/visits/{id}/weigh-empty [post]
+func (a API) weighEmpty(c *gin.Context) {
+	var in FirstWeighInput
+	if !a.Bind(c, &in) {
+		return
+	}
+	if err := a.Visits.WeighEmpty(c.Param("id"), identity.Current(c).UserID, in.Empty); err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	var row Weighing
+	if err := a.DB.First(&row, "visit_id = ?", c.Param("id")).Error; err != nil {
+		httpx.Fail(c, err)
+		return
+	}
+	response.Created(c, "/api/v1/visits/"+c.Param("id")+"/weighing", row)
+}
+
+// setVehicleType godoc
+// @Summary setVehicleType
+// @Tags Loading
+// @Produce json
+// @Description Required permission: loads.add. Status must be loading. Inactive or unknown vehicle types return 404.
+// @Security BearerAuth
+// @Param id path string true "Resource ID"
+// @Accept json
+// @Param body body VehicleTypeInput true "Request body"
+// @Success 200 {object} response.Envelope{data=Visit}
+// @Failure 400 {object} response.Envelope
+// @Failure 401 {object} response.Envelope
+// @Failure 403 {object} response.Envelope
+// @Failure 404 {object} response.Envelope
+// @Failure 409 {object} response.Envelope
+// @Failure 413 {object} response.Envelope
+// @Failure 415 {object} response.Envelope
+// @Failure 422 {object} response.Envelope
+// @Failure 429 {object} response.Envelope
+// @Failure 500 {object} response.Envelope
+// @Failure 503 {object} response.Envelope
+// @Router /api/v1/visits/{id}/vehicle-type [put]
+func (a API) setVehicleType(c *gin.Context) {
+	var in VehicleTypeInput
+	if !a.Bind(c, &in) {
+		return
+	}
+	a.mutation(c, a.Visits.SetVehicleType(c.Param("id"), identity.Current(c).UserID, in.VehicleTypeID))
+}
+
 // start godoc
 // @Summary start
 // @Tags Visits
@@ -491,7 +561,7 @@ func (a API) start(c *gin.Context) {
 // @Summary complete
 // @Tags Visits
 // @Produce json
-// @Description Required permission: loads.complete
+// @Description Required permission: loads.complete. Needs at least one load and a chosen vehicle type (422 otherwise).
 // @Security BearerAuth
 // @Param id path string true "Resource ID"
 // @Success 200 {object} response.Envelope{data=Visit}

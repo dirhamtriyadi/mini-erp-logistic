@@ -32,6 +32,9 @@ const labels = {
   cancellation_empty_weighed: "Timbang kosong pembatalan",
   load_added: "Muatan ditambahkan",
   load_revised: "Qty muatan direvisi",
+  weigh_empty: "Timbang kosong",
+  weigh_loaded: "Timbang isi",
+  vehicle_type_set: "Tipe mobil dipilih",
 };
 const date = (value: string) =>
   new Date(value).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });

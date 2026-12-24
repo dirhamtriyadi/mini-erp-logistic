@@ -38,6 +38,9 @@ func TestItemWeightSnapshotPostgres(t *testing.T) {
 		t.Fatal("master update changed historical reference")
 	}
 	c.request("PATCH", fmt.Sprintf("%s/loads/%d", path, load.ID), admin, gin.H{"qty": 80, "reason": "Revisi qty"}, 200)
+	var vehicleType catalog.VehicleType
+	json.Unmarshal(c.request("POST", "/admin/vehicle-types", admin, gin.H{"name": "Truk engkel"}, 201), &vehicleType)
+	c.request("PUT", path+"/vehicle-type", admin, gin.H{"vehicle_type_id": vehicleType.ID}, 200)
 	c.request("POST", path+"/complete", admin, gin.H{}, 200)
 	c.request("POST", path+"/weigh", admin, gin.H{"empty_weight": 4000, "loaded_weight": 4990}, 201)
 	json.Unmarshal(c.request("GET", path, admin, nil, 200), &got)

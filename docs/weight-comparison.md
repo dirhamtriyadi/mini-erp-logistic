@@ -11,6 +11,8 @@ Nilai harus positif, kurang dari 100 miliar kg, dengan maksimal tiga angka desim
 - Selisih = netto timbang − netto seharusnya.
 - Positif: **Lebih**; negatif: **Kurang**; nol: **Sesuai**.
 
+Timbang kosong bersifat opsional. Jika timbang isi disimpan tanpa berat kosong, `net_weight` bernilai `null` dan status perbandingan menjadi `missing_empty` (Excel: **Berat kosong belum ada**); kunjungan tersebut tidak masuk tonase dashboard. Sebelum timbang isi status tetap `not_weighed`, meskipun berat kosong sudah ada. Status yang mungkin: `cancelled`, `no_loads`, `missing_reference`, `not_weighed`, `missing_empty`, `equal`, `over`, `under`.
+
 Contoh 100 karton × 12,5 kg = 1.250 kg. Netto timbang 1.270 kg berarti lebih 20 kg; 1.230 kg berarti kurang 20 kg.
 
 Backend menjumlahkan perkalian desimal secara tepat, kemudian membulatkan total ke 0,001 kg. Tidak ada toleransi tambahan atau tahap ACC baru. Perbandingan bersifat informasi pemeriksaan dan tidak mengubah syarat gate-out normal. Transaksi batal tidak dibandingkan sebagai pengiriman barang normal.

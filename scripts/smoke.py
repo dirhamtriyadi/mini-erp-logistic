@@ -49,7 +49,7 @@ request(f"/admin/items/{item['id']}", {"name": "Barang diperbarui"}, admin, meth
 roles = {r["name"]: r["id"] for r in request("/admin/roles", token=admin)["data"]}
 permissions = {p["key"]: p["id"] for p in request("/admin/permissions", token=admin)["data"]}
 staff = {}
-for role in ("gudang", "timbang", "satpam"):
+for role in ("gudang", "checker", "timbang", "satpam"):
     username = role + suffix
     request("/admin/users", {"name": role, "username": username,
             "password": "SmokeOnlyPassword123!", "role_ids": [roles[role]]}, admin, expected=201)
@@ -71,7 +71,11 @@ request(path + "/start", {}, staff["gudang"])
 load = request(path + "/loads", {"item_id": item["id"], "qty": 100}, staff["gudang"], expected=201)
 request(path + "/loads/" + str(load["id"]),
         {"qty": 110, "reason": "Koreksi hitungan"}, staff["gudang"], method="PATCH")
-request(path + "/complete", {}, staff["gudang"])
+request(path + "/complete", {}, staff["gudang"], expected=403)
+request(path + "/complete", {}, staff["checker"], expected=422)
+vehicle_type = request("/admin/vehicle-types", {"name": "Truk " + suffix}, admin, expected=201)
+request(path + "/vehicle-type", {"vehicle_type_id": vehicle_type["id"]}, staff["gudang"], method="PUT")
+request(path + "/complete", {}, staff["checker"])
 visit = request(path + "/weigh", {"empty_weight": 4000.125, "loaded_weight": 6000.5}, staff["timbang"], expected=201)
 assert visit["net_weight"] == 2000.375
 comparison = request(path, token=admin)["weight_comparison"]

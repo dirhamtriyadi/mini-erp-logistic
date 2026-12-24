@@ -88,6 +88,14 @@ definitions:
     - name
     - unit
     type: object
+  internal_modules_catalog.CreateVehicleTypeInput:
+    properties:
+      name:
+        maxLength: 100
+        type: string
+    required:
+    - name
+    type: object
   internal_modules_catalog.Expedition:
     properties:
       address:
@@ -145,6 +153,28 @@ definitions:
         type: string
       unit_weight_kg:
         type: number
+    type: object
+  internal_modules_catalog.UpdateVehicleTypeInput:
+    properties:
+      active:
+        type: boolean
+      name:
+        maxLength: 100
+        minLength: 1
+        type: string
+    type: object
+  internal_modules_catalog.VehicleType:
+    properties:
+      active:
+        type: boolean
+      created_at:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      updated_at:
+        type: string
     type: object
   internal_modules_identity.ChangePasswordInput:
     properties:
@@ -553,6 +583,13 @@ definitions:
     - expedition_id
     - phone
     type: object
+  internal_modules_visits.FirstWeighInput:
+    properties:
+      empty_weight:
+        type: number
+    required:
+    - empty_weight
+    type: object
   internal_modules_visits.GateEntry:
     properties:
       created_at:
@@ -734,6 +771,13 @@ definitions:
       vehicle:
         $ref: '#/definitions/internal_modules_visits.Vehicle'
     type: object
+  internal_modules_visits.VehicleTypeInput:
+    properties:
+      vehicle_type_id:
+        type: integer
+    required:
+    - vehicle_type_id
+    type: object
   internal_modules_visits.Visit:
     properties:
       cancellation:
@@ -780,6 +824,15 @@ definitions:
         $ref: '#/definitions/internal_modules_visits.Vehicle'
       vehicle_id:
         type: integer
+      vehicle_type:
+        allOf:
+        - $ref: '#/definitions/mini-erp_backend_internal_modules_catalog.VehicleType'
+        x-nullable: true
+      vehicle_type_id:
+        type: integer
+        x-nullable: true
+      vehicle_type_name_at_load:
+        type: string
       weighing:
         $ref: '#/definitions/internal_modules_visits.Weighing'
       weight_comparison:
@@ -788,25 +841,42 @@ definitions:
   internal_modules_visits.WeighInput:
     properties:
       empty_weight:
+        description: Empty is optional. Omit it when the empty weighing was skipped
+          or is already recorded.
         type: number
+        x-nullable: true
       loaded_weight:
         type: number
     required:
-    - empty_weight
     - loaded_weight
     type: object
   internal_modules_visits.Weighing:
     properties:
       created_at:
         type: string
+      empty_weighed_at:
+        type: string
+        x-nullable: true
+      empty_weighed_by:
+        type: integer
+        x-nullable: true
       empty_weight:
         type: number
+        x-nullable: true
       id:
         type: integer
+      loaded_weighed_at:
+        type: string
+        x-nullable: true
+      loaded_weighed_by:
+        type: integer
+        x-nullable: true
       loaded_weight:
         type: number
+        x-nullable: true
       net_weight:
         type: number
+        x-nullable: true
       user_id:
         type: integer
       visit_id:
@@ -827,6 +897,7 @@ definitions:
         - no_loads
         - missing_reference
         - not_weighed
+        - missing_empty
         - equal
         - over
         - under
@@ -877,6 +948,19 @@ definitions:
         type: string
       unit_weight_kg:
         type: number
+    type: object
+  mini-erp_backend_internal_modules_catalog.VehicleType:
+    properties:
+      active:
+        type: boolean
+      created_at:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      updated_at:
+        type: string
     type: object
   mini-erp_backend_internal_platform_httpx.PageLinks:
     properties:
@@ -2273,6 +2357,7 @@ paths:
         - roles
         - items
         - expeditions
+        - vehicle_types
         - vehicles
         - visits
         in: path
@@ -2351,6 +2436,7 @@ paths:
         - roles
         - items
         - expeditions
+        - vehicle_types
         - vehicles
         - visits
         in: path
@@ -2408,6 +2494,7 @@ paths:
         - roles
         - items
         - expeditions
+        - vehicle_types
         - vehicles
         - visits
         in: path
@@ -2969,6 +3056,219 @@ paths:
       summary: Reset password user dan akhiri semua sesi lama
       tags:
       - Users
+  /api/v1/admin/vehicle-types:
+    post:
+      consumes:
+      - application/json
+      description: 'Required permission: vehicle_types.manage'
+      parameters:
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_catalog.CreateVehicleTypeInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_catalog.VehicleType'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: createVehicleType
+      tags:
+      - VehicleTypes
+  /api/v1/admin/vehicle-types/{vehicle_type}:
+    delete:
+      description: 'Required permission: vehicle_types.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: vehicle_type
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: deleteVehicleType
+      tags:
+      - VehicleTypes
+    patch:
+      consumes:
+      - application/json
+      description: 'Required permission: vehicle_types.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: vehicle_type
+        required: true
+        type: integer
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_catalog.UpdateVehicleTypeInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_catalog.VehicleType'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: updateVehicleType
+      tags:
+      - VehicleTypes
   /api/v1/admin/whatsapp:
     get:
       description: 'Required permission: whatsapp.manage. QR is sensitive and expires;
@@ -3759,6 +4059,186 @@ paths:
       summary: changePassword
       tags:
       - Authentication
+  /api/v1/vehicle-types:
+    get:
+      description: 'Required permission: vehicle_types.read or vehicle_types.manage'
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        maximum: 1000000
+        minimum: 1
+        name: page
+        type: integer
+      - default: 50
+        description: Records per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: per_page
+        type: integer
+      - default: name
+        description: Allowed sort field; ID is the stable tie-breaker
+        enum:
+        - id
+        - name
+        - active
+        in: query
+        name: sort_by
+        type: string
+      - default: asc
+        description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: order
+        type: string
+      - description: Literal case-insensitive search; max 100 bytes
+        in: query
+        name: q
+        type: string
+      - description: Filter by active state
+        in: query
+        name: active
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/internal_modules_catalog.VehicleType'
+                  type: array
+                links:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.PageLinks'
+                meta:
+                  $ref: '#/definitions/mini-erp_backend_internal_platform_httpx.Pagination'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: vehicleTypes
+      tags:
+      - VehicleTypes
+  /api/v1/vehicle-types/{vehicle_type}:
+    get:
+      description: 'Required permission: vehicle_types.read or vehicle_types.manage'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: vehicle_type
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_catalog.VehicleType'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: vehicleType
+      tags:
+      - VehicleTypes
   /api/v1/vehicles:
     get:
       parameters:
@@ -4793,7 +5273,8 @@ paths:
       - Cancellation
   /api/v1/visits/{id}/complete:
     post:
-      description: 'Required permission: loads.complete'
+      description: 'Required permission: loads.complete. Needs at least one load and
+        a chosen vehicle type (422 otherwise).'
       parameters:
       - description: Resource ID
         in: path
@@ -5354,11 +5835,92 @@ paths:
       summary: start
       tags:
       - Visits
+  /api/v1/visits/{id}/vehicle-type:
+    put:
+      consumes:
+      - application/json
+      description: 'Required permission: loads.add. Status must be loading. Inactive
+        or unknown vehicle types return 404.'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.VehicleTypeInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Visit'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: setVehicleType
+      tags:
+      - Loading
   /api/v1/visits/{id}/weigh:
     post:
       consumes:
       - application/json
-      description: 'Required permission: weighings.create'
+      description: 'Required permission: weighings.create. Status must be loaded.
+        empty_weight is optional; a value different from the recorded empty weight
+        returns 409. net_weight is null without an empty weight.'
       parameters:
       - description: Resource ID
         in: path
@@ -5434,6 +5996,89 @@ paths:
       security:
       - BearerAuth: []
       summary: weigh
+      tags:
+      - Weighing
+  /api/v1/visits/{id}/weigh-empty:
+    post:
+      consumes:
+      - application/json
+      description: 'Required permission: weighings.create. Optional first weighing
+        while queued or loading; 409 if already recorded.'
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Request body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_visits.FirstWeighInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: URI of the created resource
+              type: string
+          schema:
+            allOf:
+            - $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_modules_visits.Weighing'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "415":
+          description: Unsupported Media Type
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/mini-erp_backend_internal_platform_response.Envelope'
+      security:
+      - BearerAuth: []
+      summary: weighEmpty
       tags:
       - Weighing
   /api/v1/visits/{id}/weighing:

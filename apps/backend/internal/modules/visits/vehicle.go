@@ -153,7 +153,7 @@ func (v Visits) Enter(qr string, in EntryInput, user uint) (Visit, bool, error) 
 			return err
 		}
 		result = Visit{ID: uuid.NewString(), VehicleID: vehicle.ID, DriverName: strings.TrimSpace(in.DriverName), Phone: phone, ExpeditionID: in.ExpeditionID, DriverSessionID: owner, Status: Queued, PlateAtEntry: vehicle.Plate, ExpeditionNameAtEntry: expedition.Name}
-		if err = tx.Omit("QueueNumber", "Vehicle", "Expedition", "Loads", "Weighing", "GateOut", "GateEntry", "Cancellation").Create(&result).Error; err != nil {
+		if err = tx.Omit("QueueNumber", "Vehicle", "Expedition", "Loads", "Weighing", "GateOut", "GateEntry", "Cancellation", "VehicleType").Create(&result).Error; err != nil {
 			return err
 		}
 		if err = tx.Create(&GateEntry{VisitID: result.ID, UserID: user, UserName: guard.Name}).Error; err != nil {

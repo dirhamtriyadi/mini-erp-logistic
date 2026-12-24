@@ -2079,6 +2079,7 @@ const docTemplate = `{
                             "roles",
                             "items",
                             "expeditions",
+                            "vehicle_types",
                             "vehicles",
                             "visits"
                         ],
@@ -2192,6 +2193,7 @@ const docTemplate = `{
                             "roles",
                             "items",
                             "expeditions",
+                            "vehicle_types",
                             "vehicles",
                             "visits"
                         ],
@@ -2276,6 +2278,7 @@ const docTemplate = `{
                             "roles",
                             "items",
                             "expeditions",
+                            "vehicle_types",
                             "vehicles",
                             "visits"
                         ],
@@ -3137,6 +3140,342 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/vehicle-types": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Required permission: vehicle_types.manage",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "VehicleTypes"
+                ],
+                "summary": "createVehicleType",
+                "parameters": [
+                    {
+                        "description": "Request body",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_catalog.CreateVehicleTypeInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/internal_modules_catalog.VehicleType"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "415": {
+                        "description": "Unsupported Media Type",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/vehicle-types/{vehicle_type}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Required permission: vehicle_types.manage",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "VehicleTypes"
+                ],
+                "summary": "deleteVehicleType",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Resource ID",
+                        "name": "vehicle_type",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "415": {
+                        "description": "Unsupported Media Type",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Required permission: vehicle_types.manage",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "VehicleTypes"
+                ],
+                "summary": "updateVehicleType",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Resource ID",
+                        "name": "vehicle_type",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Request body",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_catalog.UpdateVehicleTypeInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/internal_modules_catalog.VehicleType"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "415": {
+                        "description": "Unsupported Media Type",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
                         "schema": {
                             "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
                         }
@@ -4308,6 +4647,285 @@ const docTemplate = `{
                 "responses": {
                     "204": {
                         "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "415": {
+                        "description": "Unsupported Media Type",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/vehicle-types": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Required permission: vehicle_types.read or vehicle_types.manage",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "VehicleTypes"
+                ],
+                "summary": "vehicleTypes",
+                "parameters": [
+                    {
+                        "maximum": 1000000,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 50,
+                        "description": "Records per page",
+                        "name": "per_page",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "id",
+                            "name",
+                            "active"
+                        ],
+                        "type": "string",
+                        "default": "name",
+                        "description": "Allowed sort field; ID is the stable tie-breaker",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "default": "asc",
+                        "description": "Sort direction",
+                        "name": "order",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Literal case-insensitive search; max 100 bytes",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Filter by active state",
+                        "name": "active",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/internal_modules_catalog.VehicleType"
+                                            }
+                                        },
+                                        "links": {
+                                            "$ref": "#/definitions/mini-erp_backend_internal_platform_httpx.PageLinks"
+                                        },
+                                        "meta": {
+                                            "$ref": "#/definitions/mini-erp_backend_internal_platform_httpx.Pagination"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "415": {
+                        "description": "Unsupported Media Type",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/vehicle-types/{vehicle_type}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Required permission: vehicle_types.read or vehicle_types.manage",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "VehicleTypes"
+                ],
+                "summary": "vehicleType",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Resource ID",
+                        "name": "vehicle_type",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/internal_modules_catalog.VehicleType"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
                     },
                     "400": {
                         "description": "Bad Request",
@@ -5984,7 +6602,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Required permission: loads.complete",
+                "description": "Required permission: loads.complete. Needs at least one load and a chosen vehicle type (422 otherwise).",
                 "produces": [
                     "application/json"
                 ],
@@ -6860,6 +7478,130 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/visits/{id}/vehicle-type": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Required permission: loads.add. Status must be loading. Inactive or unknown vehicle types return 404.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Loading"
+                ],
+                "summary": "setVehicleType",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Resource ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Request body",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_visits.VehicleTypeInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/internal_modules_visits.Visit"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "415": {
+                        "description": "Unsupported Media Type",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/visits/{id}/weigh": {
             "post": {
                 "security": [
@@ -6867,7 +7609,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Required permission: weighings.create",
+                "description": "Required permission: weighings.create. Status must be loaded. empty_weight is optional; a value different from the recorded empty weight returns 409. net_weight is null without an empty weight.",
                 "consumes": [
                     "application/json"
                 ],
@@ -6893,6 +7635,136 @@ const docTemplate = `{
                         "required": true,
                         "schema": {
                             "$ref": "#/definitions/internal_modules_visits.WeighInput"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/internal_modules_visits.Weighing"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "headers": {
+                            "Location": {
+                                "type": "string",
+                                "description": "URI of the created resource"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "415": {
+                        "description": "Unsupported Media Type",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/mini-erp_backend_internal_platform_response.Envelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/visits/{id}/weigh-empty": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Required permission: weighings.create. Optional first weighing while queued or loading; 409 if already recorded.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Weighing"
+                ],
+                "summary": "weighEmpty",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Resource ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Request body",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_visits.FirstWeighInput"
                         }
                     }
                 ],
@@ -7332,6 +8204,18 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_modules_catalog.CreateVehicleTypeInput": {
+            "type": "object",
+            "required": [
+                "name"
+            ],
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "maxLength": 100
+                }
+            }
+        },
         "internal_modules_catalog.Expedition": {
             "type": "object",
             "properties": {
@@ -7413,6 +8297,39 @@ const docTemplate = `{
                 },
                 "unit_weight_kg": {
                     "type": "number"
+                }
+            }
+        },
+        "internal_modules_catalog.UpdateVehicleTypeInput": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 1
+                }
+            }
+        },
+        "internal_modules_catalog.VehicleType": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
                 }
             }
         },
@@ -8015,6 +8932,17 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_modules_visits.FirstWeighInput": {
+            "type": "object",
+            "required": [
+                "empty_weight"
+            ],
+            "properties": {
+                "empty_weight": {
+                    "type": "number"
+                }
+            }
+        },
         "internal_modules_visits.GateEntry": {
             "type": "object",
             "properties": {
@@ -8283,6 +9211,17 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_modules_visits.VehicleTypeInput": {
+            "type": "object",
+            "required": [
+                "vehicle_type_id"
+            ],
+            "properties": {
+                "vehicle_type_id": {
+                    "type": "integer"
+                }
+            }
+        },
         "internal_modules_visits.Visit": {
             "type": "object",
             "properties": {
@@ -8352,6 +9291,21 @@ const docTemplate = `{
                 "vehicle_id": {
                     "type": "integer"
                 },
+                "vehicle_type": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/mini-erp_backend_internal_modules_catalog.VehicleType"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "vehicle_type_id": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "vehicle_type_name_at_load": {
+                    "type": "string"
+                },
                 "weighing": {
                     "$ref": "#/definitions/internal_modules_visits.Weighing"
                 },
@@ -8363,12 +9317,13 @@ const docTemplate = `{
         "internal_modules_visits.WeighInput": {
             "type": "object",
             "required": [
-                "empty_weight",
                 "loaded_weight"
             ],
             "properties": {
                 "empty_weight": {
-                    "type": "number"
+                    "description": "Empty is optional. Omit it when the empty weighing was skipped or is already recorded.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "loaded_weight": {
                     "type": "number"
@@ -8381,17 +9336,36 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "empty_weighed_at": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "empty_weighed_by": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
                 "empty_weight": {
-                    "type": "number"
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "id": {
                     "type": "integer"
                 },
+                "loaded_weighed_at": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "loaded_weighed_by": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
                 "loaded_weight": {
-                    "type": "number"
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "net_weight": {
-                    "type": "number"
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "user_id": {
                     "type": "integer"
@@ -8422,6 +9396,7 @@ const docTemplate = `{
                         "no_loads",
                         "missing_reference",
                         "not_weighed",
+                        "missing_empty",
                         "equal",
                         "over",
                         "under",
@@ -8496,6 +9471,26 @@ const docTemplate = `{
                 },
                 "unit_weight_kg": {
                     "type": "number"
+                }
+            }
+        },
+        "mini-erp_backend_internal_modules_catalog.VehicleType": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
                 }
             }
         },

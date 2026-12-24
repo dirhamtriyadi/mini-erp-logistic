@@ -42,6 +42,14 @@ fun WarehouseForm(vm: OperationsViewModel, state: OperationsState) {
     var revised by rememberSaveable { mutableStateOf("") }
     var reason by rememberSaveable { mutableStateOf("") }
     val loads = state.selected?.loads.orEmpty()
+    val currentType = state.selected?.vehicle_type_id
+    var vehicleType by rememberSaveable(currentType) { mutableStateOf(currentType) }
+    if (state.can("loads.add")) FormSection("Tipe mobil", "Pilih tipe mobil yang sedang dimuat.") {
+        Choice("Tipe mobil", state.vehicleTypes.map { it.id to it.name }, vehicleType, enabled = !state.busy) { vehicleType = it }
+        TextButton(onClick = { vm.refresh(forceCatalog = true) }, enabled = !state.busy) { Text("Perbarui daftar tipe mobil") }
+        if (state.vehicleTypes.isEmpty()) Text("Daftar tipe mobil belum tersedia. Hubungi administrator atau segarkan data.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button(onClick = { vehicleType?.let { vm.setVehicleType(it) } }, enabled = !state.busy && vehicleType != currentType && state.vehicleTypes.any { it.id == vehicleType }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Simpan tipe mobil") }
+    }
     if (state.can("loads.add")) FormSection("Tambah muatan", "Pilih barang dan masukkan jumlah yang dimuat.") {
         Choice("Barang", state.items.map { it.id to it.name }, item, enabled = !state.busy) { item = it }
         item?.let {id-> val chosen=state.items.find{it.id==id};Text("Berat acuan: ${chosen?.unit_weight_kg?.let { "$it kg/${chosen.unit}" } ?: "belum diisi"}") }
@@ -55,28 +63,52 @@ fun WarehouseForm(vm: OperationsViewModel, state: OperationsState) {
         Field("Alasan revisi", reason, enabled = !state.busy) { reason = it }
         OutlinedButton(onClick = { val value = number(revised); if (load != null && value != null) vm.revise(load!!, value, reason.trim()) }, enabled = !state.busy && load != null && number(revised) != null && reason.trim().length >= 3, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Simpan revisi") }
     }
-    if (loads.isNotEmpty() && state.can("loads.complete")) {
+    if (state.can("loads.complete")) {
         var confirm by remember { mutableStateOf(false) }
-        Button(onClick = { confirm = true }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Icon(Icons.Outlined.CheckCircleOutline, null); Spacer(Modifier.width(8.dp)); Text("Selesai muat") }
-        if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Selesaikan muatan?") }, text = { Text("Pastikan seluruh jumlah sudah benar. Qty tidak dapat direvisi setelah muatan diselesaikan.") }, confirmButton = { TextButton(onClick = { confirm = false; vm.action("complete") }) { Text("Selesai muat") } }, dismissButton = { TextButton(onClick = { confirm = false }) { Text("Batal") } })
+        if (loads.isEmpty()) Text("Muat belum bisa diselesaikan: belum ada muatan.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        if (currentType == null) Text("Muat belum bisa diselesaikan: tipe mobil belum dipilih.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        Button(onClick = { confirm = true }, enabled = !state.busy && loads.isNotEmpty() && currentType != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Icon(Icons.Outlined.CheckCircleOutline, null); Spacer(Modifier.width(8.dp)); Text("Muat selesai") }
+        if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Selesaikan muatan?") }, text = { Text("Pastikan seluruh jumlah sudah benar. Qty tidak dapat direvisi setelah muatan diselesaikan.") }, confirmButton = { TextButton(onClick = { confirm = false; vm.action("complete") }) { Text("Muat selesai") } }, dismissButton = { TextButton(onClick = { confirm = false }) { Text("Batal") } })
     }
 }
 
 @Composable
-fun WeighForm(vm: OperationsViewModel, busy: Boolean, expected:Double?=null) {
+fun EmptyWeighForm(vm: OperationsViewModel, busy: Boolean) {
+    var empty by rememberSaveable { mutableStateOf("") }
+    val value = number(empty)
+    FormSection("Timbang kosong (opsional)", "Boleh dilewati. Berat kosong masih bisa diisi saat timbang isi.") {
+        Field("Berat kosong (kg)", empty, keyboard = KeyboardType.Decimal, icon = Icons.Outlined.Scale, enabled = !busy) { empty = it }
+        OutlinedButton(onClick = { value?.let { vm.action("weigh-empty", mapOf("empty_weight" to it)) } }, enabled = !busy && value != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Simpan timbang kosong") }
+    }
+}
+
+@Composable
+fun WeighForm(vm: OperationsViewModel, busy: Boolean, recordedEmpty: Double?, expected:Double?=null) {
     var empty by rememberSaveable { mutableStateOf("") }
     var loaded by rememberSaveable { mutableStateOf("") }
-    val a = number(empty)
+    val input = if (recordedEmpty == null) number(empty) else null
+    val a = recordedEmpty ?: input
     val b = number(loaded)
-    val valid = a != null && b != null && b > a
-    FormSection("Hasil penimbangan", "Gunakan kilogram (kg) untuk kedua pengukuran.") {
-        Field("Berat kosong (kg)", empty, keyboard = KeyboardType.Decimal, icon = Icons.Outlined.Scale, enabled = !busy) { empty = it }
+    val emptyOk = recordedEmpty != null || empty.isBlank() || input != null
+    val valid = b != null && emptyOk && (a == null || b > a)
+    val net = if (a != null && b != null && b > a) java.math.BigDecimal.valueOf(b).subtract(java.math.BigDecimal.valueOf(a)) else null
+    FormSection("Timbang isi", "Gunakan kilogram (kg) untuk penimbangan.") {
+        if (recordedEmpty != null) InfoRow("Berat kosong tercatat", "$recordedEmpty kg", Icons.Outlined.Scale)
+        else Field("Berat kosong (kg, opsional)", empty, keyboard = KeyboardType.Decimal, icon = Icons.Outlined.Scale, enabled = !busy) { empty = it }
         Field("Berat isi (kg)", loaded, keyboard = KeyboardType.Decimal, icon = Icons.Outlined.Scale, enabled = !busy) { loaded = it }
         Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { Text("Berat netto", style = MaterialTheme.typography.labelLarge); Text(if (valid) "${java.math.BigDecimal.valueOf(b!!).subtract(java.math.BigDecimal.valueOf(a!!)).stripTrailingZeros().toPlainString()} kg" else "—", style = MaterialTheme.typography.headlineMedium) }
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { Text("Berat netto", style = MaterialTheme.typography.labelLarge); Text(net?.let { "${it.stripTrailingZeros().toPlainString()} kg" } ?: "—", style = MaterialTheme.typography.headlineMedium) }
         }
-        if(expected!=null) {Text("Netto seharusnya: ${weightKG(expected)}");if(valid)Text(weightDifference(kotlin.math.round((b!!-a!!-expected)*1000)/1000))}
+        if (expected != null) { Text("Netto seharusnya: ${weightKG(expected)}"); net?.let { Text(weightDifference(kotlin.math.round((it.toDouble() - expected) * 1000) / 1000)) } }
+        if (recordedEmpty == null && empty.isBlank()) Text("Tanpa berat kosong, netto tidak dihitung.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!emptyOk) Text("Berat kosong tidak valid.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         if (a != null && b != null && b <= a) Text("Berat isi harus lebih besar dari berat kosong.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-        Button(onClick = { if (valid) vm.action("weigh", mapOf("empty_weight" to a!!, "loaded_weight" to b!!)) }, enabled = !busy && valid, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Simpan timbang") }
+        Button(onClick = {
+            if (valid) {
+                val body = mutableMapOf<String, Any>("loaded_weight" to b)
+                if (input != null) body["empty_weight"] = input
+                vm.action("weigh", body)
+            }
+        }, enabled = !busy && valid, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Simpan timbang") }
     }
 }

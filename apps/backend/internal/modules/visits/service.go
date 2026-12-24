@@ -8,6 +8,7 @@ import (
 	"mini-erp/backend/internal/platform/apperror"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -50,7 +51,7 @@ func (v Visits) Register(in Register, phone string, driverSession ...string) (Vi
 		if result.DriverSessionID != nil {
 			actor = "driver-session:" + *result.DriverSessionID
 		}
-		if err := tx.Omit("QueueNumber", "Vehicle", "Expedition", "Loads", "Weighing", "GateOut").Create(&result).Error; err != nil {
+		if err := tx.Omit("QueueNumber", "Vehicle", "Expedition", "Loads", "Weighing", "GateOut", "VehicleType").Create(&result).Error; err != nil {
 			return err
 		}
 		if err := tx.Create(&Audit{VisitID: result.ID, Actor: actor, Action: Registered}).Error; err != nil {
@@ -69,7 +70,7 @@ func (v Visits) Register(in Register, phone string, driverSession ...string) (Vi
 
 func (v Visits) Get(id string) (Visit, error) {
 	var visit Visit
-	err := v.DB.Preload("Vehicle", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Expedition", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Loads.Item", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Weighing").Preload("GateOut").Preload("GateEntry").Preload("Cancellation.Returns").First(&visit, "id = ?", id).Error
+	err := v.DB.Preload("Vehicle", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Expedition", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Loads.Item", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("VehicleType", func(db *gorm.DB) *gorm.DB { return db.Unscoped() }).Preload("Weighing").Preload("GateOut").Preload("GateEntry").Preload("Cancellation.Returns").First(&visit, "id = ?", id).Error
 	return visit, err
 }
 
@@ -98,6 +99,9 @@ func (v Visits) Transition(id string, user uint, to string) error {
 			}
 			if n == 0 {
 				return apperror.ErrInvalid
+			}
+			if visit.VehicleTypeID == nil {
+				return fmt.Errorf("%w: tipe mobil belum dipilih", apperror.ErrInvalid)
 			}
 		}
 		return tx.Model(visit).Update("status", to).Error
@@ -143,25 +147,87 @@ func (v Visits) Revise(id string, user, loadID uint, qty float64, reason string)
 	})
 }
 
-func (v Visits) Weigh(id string, user uint, empty, loaded float64) error {
-	if !validNumber(empty) || !validNumber(loaded) || loaded <= empty {
+// SetVehicleType records the vehicle type chosen during loading, with a name snapshot.
+func (v Visits) SetVehicleType(id string, user, typeID uint) error {
+	return v.mutate(id, user, "vehicle_type_set", func(tx *gorm.DB, visit *Visit) error {
+		if visit.Status != Loading {
+			return apperror.ErrConflict
+		}
+		var vehicleType catalog.VehicleType
+		if err := tx.Clauses(clause.Locking{Strength: "SHARE"}).First(&vehicleType, "id = ? AND active = true", typeID).Error; err != nil {
+			return err
+		}
+		return tx.Model(visit).Updates(map[string]any{"vehicle_type_id": vehicleType.ID, "vehicle_type_name_at_load": vehicleType.Name}).Error
+	})
+}
+
+// WeighEmpty records the optional first weighing. It never changes the status.
+func (v Visits) WeighEmpty(id string, user uint, empty float64) error {
+	if !validNumber(empty) {
 		return apperror.ErrInvalid
 	}
-	return v.mutate(id, user, WaitingExit, func(tx *gorm.DB, visit *Visit) error {
+	return v.mutate(id, user, "weigh_empty", func(tx *gorm.DB, visit *Visit) error {
+		if visit.Status != Queued && visit.Status != Loading {
+			return apperror.ErrConflict
+		}
+		var n int64
+		if err := tx.Model(&Weighing{}).Where("visit_id = ?", id).Count(&n).Error; err != nil {
+			return err
+		}
+		if n > 0 {
+			return apperror.ErrConflict
+		}
+		now := time.Now()
+		return tx.Create(&Weighing{VisitID: id, UserID: user, EmptyWeight: &empty, EmptyWeighedBy: &user, EmptyWeighedAt: &now}).Error
+	})
+}
+
+// Weigh records the loaded weighing. empty may be nil; if an empty weight was
+// already recorded, a supplied value must match it.
+func (v Visits) Weigh(id string, user uint, empty *float64, loaded float64) error {
+	if !validNumber(loaded) || (empty != nil && !validNumber(*empty)) {
+		return apperror.ErrInvalid
+	}
+	return v.mutate(id, user, "weigh_loaded", func(tx *gorm.DB, visit *Visit) error {
 		if !CanTransition(visit.Status, Weighed) {
 			return apperror.ErrConflict
 		}
-		net := math.Round((loaded-empty)*1000) / 1000
-		if err := tx.Create(&Weighing{VisitID: id, UserID: user, EmptyWeight: empty, LoadedWeight: loaded, NetWeight: net}).Error; err != nil {
+		var rows []Weighing
+		if err := tx.Where("visit_id = ?", id).Limit(1).Find(&rows).Error; err != nil {
 			return err
 		}
-		if err := tx.Model(visit).Update("status", Weighed).Error; err != nil {
+		row := Weighing{VisitID: id}
+		if len(rows) > 0 {
+			row = rows[0]
+		}
+		now := time.Now()
+		if empty != nil {
+			if row.EmptyWeight == nil {
+				row.EmptyWeight, row.EmptyWeighedBy, row.EmptyWeighedAt = empty, &user, &now
+			} else if math.Round(*row.EmptyWeight*1000) != math.Round(*empty*1000) {
+				return fmt.Errorf("%w: berat kosong berbeda dengan yang sudah tercatat", apperror.ErrConflict)
+			}
+		}
+		if row.EmptyWeight != nil {
+			if loaded <= *row.EmptyWeight {
+				return apperror.ErrInvalid
+			}
+			net := math.Round((loaded-*row.EmptyWeight)*1000) / 1000
+			row.NetWeight = &net
+		}
+		row.LoadedWeight, row.LoadedWeighedBy, row.LoadedWeighedAt, row.UserID = &loaded, &user, &now, user
+		if err := tx.Save(&row).Error; err != nil {
 			return err
 		}
-		if err := tx.Create(&Audit{VisitID: id, Actor: fmt.Sprintf("user:%d", user), Action: Weighed}).Error; err != nil {
-			return err
+		for _, status := range []string{Weighed, WaitingExit} {
+			if err := tx.Model(visit).Update("status", status).Error; err != nil {
+				return err
+			}
+			if err := tx.Create(&Audit{VisitID: id, Actor: fmt.Sprintf("user:%d", user), Action: status}).Error; err != nil {
+				return err
+			}
 		}
-		return tx.Model(visit).Update("status", WaitingExit).Error
+		return nil
 	})
 }
 
@@ -184,6 +250,9 @@ func (v Visits) Exit(id string, user uint) error {
 		var weighing Weighing
 		if err := tx.First(&weighing, "visit_id = ?", id).Error; err != nil {
 			return err
+		}
+		if weighing.LoadedWeight == nil {
+			return apperror.ErrConflict
 		}
 		var n int64
 		if err := tx.Model(&Load{}).Where("visit_id = ?", id).Count(&n).Error; err != nil {

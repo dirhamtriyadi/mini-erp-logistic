@@ -27,6 +27,7 @@ type StatusTotal struct {
 
 // ExpeditionTonnage aggregates weighings recorded today, including visits from prior days.
 // NetWeight is expressed in kilograms, matching the operational weighing inputs.
+// Weighings without a net weight (no empty weighing, or not yet weighed loaded) are excluded.
 type ExpeditionTonnage struct {
 	ExpeditionID   uint    `json:"expedition_id"`
 	ExpeditionName string  `json:"expedition_name"`

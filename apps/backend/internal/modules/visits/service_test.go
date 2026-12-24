@@ -92,16 +92,27 @@ func TestWorkflowPostgres(t *testing.T) {
 	if revisions != 1 {
 		t.Fatal("missing revision")
 	}
+	if v.Transition(visit.ID, u.ID, Loaded) == nil {
+		t.Fatal("loading completed without vehicle type")
+	}
+	vehicleType := catalog.VehicleType{Name: suffix, Active: true}
+	if err = db.Create(&vehicleType).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err = v.SetVehicleType(visit.ID, u.ID, vehicleType.ID); err != nil {
+		t.Fatal(err)
+	}
 	if err = v.Transition(visit.ID, u.ID, Loaded); err != nil {
 		t.Fatal(err)
 	}
 	if v.Revise(visit.ID, u.ID, loaded.Loads[0].ID, 120, "Late change") == nil {
 		t.Fatal("late revision accepted")
 	}
-	if v.Weigh(visit.ID, u.ID, 5000, 4000) == nil {
+	empty, high := 4000.125, 5000.0
+	if v.Weigh(visit.ID, u.ID, &high, 4000) == nil {
 		t.Fatal("negative net accepted")
 	}
-	if err = v.Weigh(visit.ID, u.ID, 4000.125, 6000.5); err != nil {
+	if err = v.Weigh(visit.ID, u.ID, &empty, 6000.5); err != nil {
 		t.Fatal(err)
 	}
 	ready, err := v.Get(visit.ID)

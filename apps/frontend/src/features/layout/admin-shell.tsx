@@ -63,6 +63,7 @@ const pages: Record<string, string> = {
   master: "Master data",
   items: "Barang",
   expeditions: "Ekspedisi",
+  "vehicle-types": "Tipe mobil",
   users: "Users",
   roles: "Roles",
   audit: "Audit aktivitas",
@@ -114,7 +115,9 @@ function AppSidebar({
     (can(user, "visits.create") && !!user?.phone)
       ? [{ id: "registration", label: "Registrasi kendaraan", icon: Package }]
       : []),
-    ...(can(user, "items.manage") || can(user, "expeditions.manage")
+    ...(can(user, "items.manage") ||
+    can(user, "expeditions.manage") ||
+    can(user, "vehicle_types.manage")
       ? [
           {
             id: "master",
@@ -127,6 +130,9 @@ function AppSidebar({
               ...(can(user, "expeditions.manage")
                 ? [{ id: "expeditions", label: "Ekspedisi", icon: Package }]
                 : []),
+              ...(can(user, "vehicle_types.manage")
+                ? [{ id: "vehicle-types", label: "Tipe mobil", icon: Package }]
+                : []),
             ],
           },
         ]
@@ -138,6 +144,7 @@ function AppSidebar({
       "access.manage",
       "items.manage",
       "expeditions.manage",
+      "vehicle_types.manage",
       "vehicles.delete",
       "vehicles.restore",
       "vehicles.purge",
@@ -302,7 +309,9 @@ export default function AdminShell({ children, ...props }: Props) {
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden sm:block" />
-                {["items", "expeditions"].includes(props.tab) && (
+                {["items", "expeditions", "vehicle-types"].includes(
+                  props.tab,
+                ) && (
                   <>
                     <BreadcrumbItem>
                       <BreadcrumbLink asChild>

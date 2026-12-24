@@ -81,7 +81,9 @@ Permission efektif = union semua permission dari role user dan direct permission
 
 Backend memuat akses terbaru setiap request, termasuk pada JWT yang diterbitkan sebelum akses diubah. UI memakai `user.permissions` untuk kontrol tampilan, tetapi backend tetap sumber otorisasi. Frontend mengambil sesi ulang setiap 10 detik; Android saat refresh/aksi berikutnya. Untuk menonaktifkan seluruh akses akun, nonaktifkan user; ganti password atau perubahan status akun membatalkan token sebelumnya melalui `auth_version`.
 
-Role bawaan (`admin`, `gudang`, `timbang`, `satpam`, `driver`) hanya data awal dari seeder. Buat nama role sendiri, ubah grants, atau berikan permission langsung melalui menu **Users** dan **Roles**. Permission `access.manage` memberi wewenang mengelola user, seluruh role, serta pemberian/pencabutan permission yang tersedia. Pemilik permission ini dapat memberikan akses administratif; perlakukan sebagai otoritas pengelola akses. Tidak ada perlindungan last-admin: hindari mencabut seluruh pemilik `access.manage` sekaligus.
+Role bawaan (`admin`, `gudang`, `checker`, `timbang`, `satpam`, `driver`) hanya data awal dari seeder. Buat nama role sendiri, ubah grants, atau berikan permission langsung melalui menu **Users** dan **Roles**. Permission `access.manage` memberi wewenang mengelola user, seluruh role, serta pemberian/pencabutan permission yang tersedia. Pemilik permission ini dapat memberikan akses administratif; perlakukan sebagai otoritas pengelola akses. Tidak ada perlindungan last-admin: hindari mencabut seluruh pemilik `access.manage` sekaligus.
+
+Role `checker` bawaan: `visits.read`, `loads.complete`, `vehicle_types.read`, `items.read`, `expeditions.read`, `vehicles.read` (untuk scan QR). Role `gudang` tidak lagi memiliki `loads.complete`. `vehicle_types.read` dimiliki gudang, checker, timbang, satpam, admin; `vehicle_types.manage` hanya admin. Migration 016 menerapkan perubahan ini pada instalasi lama (role custom bernama `checker` yang sudah ada tidak diubah); pemberian role checker ke user dilakukan admin.
 
 ## Identitas OTP dan ownership
 

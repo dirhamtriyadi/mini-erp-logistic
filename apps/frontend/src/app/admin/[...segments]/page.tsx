@@ -20,10 +20,17 @@ export default async function AdminPage({
       "master",
       "items",
       "expeditions",
+      "vehicle-types",
       "audit",
       "password",
     ].includes(section);
-  const resource = ["users", "roles", "items", "expeditions"].includes(section);
+  const resource = [
+    "users",
+    "roles",
+    "items",
+    "expeditions",
+    "vehicle-types",
+  ].includes(section);
   const create = resource && segments.length === 2 && id === "new";
   const edit =
     resource &&

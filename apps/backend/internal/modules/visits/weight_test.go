@@ -10,11 +10,13 @@ func TestCompareWeight(t *testing.T) {
 		status               string
 		expected, difference *float64
 	}{
-		{"over", Visit{Loads: []Load{{Qty: 100, UnitWeightKG: weight(12.5)}}, Weighing: &Weighing{NetWeight: 1270}}, "over", weight(1250), weight(20)},
-		{"under", Visit{Loads: []Load{{Qty: 100, UnitWeightKG: weight(12.5)}}, Weighing: &Weighing{NetWeight: 1230}}, "under", weight(1250), weight(-20)},
-		{"exact fractional sum", Visit{Loads: []Load{{Qty: 1.5, UnitWeightKG: weight(.333)}, {Qty: 1.5, UnitWeightKG: weight(.333)}}, Weighing: &Weighing{NetWeight: .999}}, "equal", weight(.999), weight(0)},
-		{"round once", Visit{Loads: []Load{{Qty: 1.5, UnitWeightKG: weight(.333)}}, Weighing: &Weighing{NetWeight: .501}}, "over", weight(.5), weight(.001)},
-		{"mixed missing", Visit{Loads: []Load{{Qty: 100, UnitWeightKG: weight(12.5)}, {Qty: 1}}, Weighing: &Weighing{NetWeight: 1250}}, "missing_reference", nil, nil},
+		{"over", Visit{Loads: []Load{{Qty: 100, UnitWeightKG: weight(12.5)}}, Weighing: &Weighing{NetWeight: weight(1270)}}, "over", weight(1250), weight(20)},
+		{"under", Visit{Loads: []Load{{Qty: 100, UnitWeightKG: weight(12.5)}}, Weighing: &Weighing{NetWeight: weight(1230)}}, "under", weight(1250), weight(-20)},
+		{"exact fractional sum", Visit{Loads: []Load{{Qty: 1.5, UnitWeightKG: weight(.333)}, {Qty: 1.5, UnitWeightKG: weight(.333)}}, Weighing: &Weighing{NetWeight: weight(.999)}}, "equal", weight(.999), weight(0)},
+		{"round once", Visit{Loads: []Load{{Qty: 1.5, UnitWeightKG: weight(.333)}}, Weighing: &Weighing{NetWeight: weight(.501)}}, "over", weight(.5), weight(.001)},
+		{"mixed missing", Visit{Loads: []Load{{Qty: 100, UnitWeightKG: weight(12.5)}, {Qty: 1}}, Weighing: &Weighing{NetWeight: weight(1250)}}, "missing_reference", nil, nil},
+		{"missing empty", Visit{Loads: []Load{{Qty: 2, UnitWeightKG: weight(12.5)}}, Weighing: &Weighing{LoadedWeight: weight(5000)}}, "missing_empty", weight(25), nil},
+		{"only empty weighed", Visit{Loads: []Load{{Qty: 2, UnitWeightKG: weight(12.5)}}, Weighing: &Weighing{EmptyWeight: weight(4000)}}, "not_weighed", weight(25), nil},
 		{"not weighed", Visit{Loads: []Load{{Qty: 2, UnitWeightKG: weight(12.5)}}}, "not_weighed", weight(25), nil},
 		{"empty", Visit{Loads: []Load{}}, "no_loads", nil, nil},
 		{"cancelled", Visit{Status: CancelWaitingExit, Loads: []Load{{Qty: 100, UnitWeightKG: weight(12.5)}}}, "cancelled", nil, nil},

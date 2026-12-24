@@ -35,6 +35,8 @@ func PermissionSeeder(db *gorm.DB) error {
 		{Key: "reports.export", Name: "Ekspor laporan"},
 		{Key: "items.read", Name: "Lihat barang"},
 		{Key: "items.manage", Name: "Kelola barang"},
+		{Key: "vehicle_types.read", Name: "Lihat tipe mobil"},
+		{Key: "vehicle_types.manage", Name: "Kelola tipe mobil"},
 		{Key: "expeditions.read", Name: "Lihat ekspedisi"},
 		{Key: "expeditions.manage", Name: "Kelola ekspedisi"},
 		{Key: "visits.read", Name: "Lihat seluruh kunjungan"},

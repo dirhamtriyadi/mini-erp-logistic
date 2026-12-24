@@ -9,7 +9,7 @@ type WeightComparison struct {
 	ExpectedNetWeight     *float64 `json:"expected_net_weight"`
 	ActualNetWeight       *float64 `json:"actual_net_weight"`
 	Difference            *float64 `json:"difference"`
-	Status                string   `json:"status" enums:"no_loads,missing_reference,not_weighed,equal,over,under,cancelled"`
+	Status                string   `json:"status" enums:"no_loads,missing_reference,not_weighed,missing_empty,equal,over,under,cancelled"`
 	MissingReferenceCount int      `json:"missing_reference_count"`
 }
 
@@ -25,8 +25,8 @@ func CompareWeight(v Visit) WeightComparison {
 		c.Status = "cancelled"
 		return c
 	}
-	if v.Weighing != nil {
-		actual := v.Weighing.NetWeight
+	if v.Weighing != nil && v.Weighing.NetWeight != nil {
+		actual := *v.Weighing.NetWeight
 		c.ActualNetWeight = &actual
 	}
 	if len(v.Loads) == 0 {
@@ -48,6 +48,10 @@ func CompareWeight(v Visit) WeightComparison {
 	c.ExpectedNetWeight = &expected
 	c.Status = "not_weighed"
 	if c.ActualNetWeight == nil {
+		// Loaded weighing done without an empty weight: net cannot be derived.
+		if v.Weighing != nil && v.Weighing.LoadedWeight != nil {
+			c.Status = "missing_empty"
+		}
 		return c
 	}
 	expectedExact, _ := new(big.Rat).SetString(total.FloatString(3))

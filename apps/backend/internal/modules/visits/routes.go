@@ -44,6 +44,8 @@ func RegisterRoutes(group *gin.RouterGroup, db *gorm.DB) {
 	group.POST("/visits/:id/complete", validID(), identity.RequireAny("loads.complete"), handle(db, API.complete))
 	group.POST("/visits/:id/loads", validID(), identity.RequireAny("loads.add"), handle(db, API.addLoad))
 	group.PATCH("/visits/:id/loads/:load", validID(), identity.RequireAny("loads.revise"), handle(db, API.revise))
+	group.PUT("/visits/:id/vehicle-type", validID(), identity.RequireAny("loads.add"), handle(db, API.setVehicleType))
+	group.POST("/visits/:id/weigh-empty", validID(), identity.RequireAny("weighings.create"), handle(db, API.weighEmpty))
 	group.POST("/visits/:id/weigh", validID(), identity.RequireAny("weighings.create"), handle(db, API.weigh))
 	group.POST("/visits/:id/exit", validID(), identity.RequireAny("gate_out.create"), handle(db, API.exit))
 	group.GET("/visits/:id/audit", validID(), identity.RequireAny("audit.read"), handle(db, API.audit))

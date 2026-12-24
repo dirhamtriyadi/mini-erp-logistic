@@ -33,6 +33,11 @@ const resources = [
   { key: "roles", label: "Roles", permission: "access.manage" },
   { key: "items", label: "Barang", permission: "items.manage" },
   { key: "expeditions", label: "Ekspedisi", permission: "expeditions.manage" },
+  {
+    key: "vehicle_types",
+    label: "Tipe mobil",
+    permission: "vehicle_types.manage",
+  },
 ];
 export default function TrashPage({
   user,

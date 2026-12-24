@@ -30,6 +30,19 @@ interface LogisticsApi {
         @Query("active") active: Boolean = true,
     ): ApiResponse<List<Item>>
 
+    @GET("api/v1/vehicle-types")
+    suspend fun vehicleTypes(
+        @Query("page") page: Int = 1,
+        @Query("per_page") perPage: Int = 100,
+        @Query("active") active: Boolean = true,
+    ): ApiResponse<List<VehicleType>>
+
+    @PUT("api/v1/visits/{id}/vehicle-type")
+    suspend fun setVehicleType(
+        @Path("id") id: String,
+        @Body body: Map<String, @JvmSuppressWildcards Any>,
+    ): ApiResponse<Visit>
+
     @GET("api/v1/expeditions")
     suspend fun expeditions(
         @Query("page") page: Int = 1,

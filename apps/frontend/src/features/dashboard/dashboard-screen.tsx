@@ -30,7 +30,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { api, apiPage, ApiError, statuses, type Visit } from "@/lib/api";
+import {
+  api,
+  apiPage,
+  ApiError,
+  statuses,
+  weightText,
+  type Visit,
+} from "@/lib/api";
 import AdminShell from "@/features/layout/admin-shell";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -256,7 +263,7 @@ export default function DashboardScreen() {
                                 ? "Kelola akun, status, role, dan permission langsung pengguna."
                                 : tab === "roles"
                                   ? "Kelola role beserta kumpulan permissions yang diberikan."
-                                  : "Kelola referensi barang dan ekspedisi."}
+                                  : "Kelola referensi barang, ekspedisi, dan tipe mobil."}
             </p>
           </div>
           {tab === "monitor" && (
@@ -335,11 +342,11 @@ export default function DashboardScreen() {
           ) : (
             <p>Akses pengelolaan user tidak tersedia.</p>
           )
-        ) : ["items", "expeditions"].includes(tab) ? (
-          can(user, `${tab}.manage`) ? (
+        ) : ["items", "expeditions", "vehicle-types"].includes(tab) ? (
+          can(user, `${tab.replace("-", "_")}.manage`) ? (
             <CatalogPage
               key={tab}
-              kind={tab as "items" | "expeditions"}
+              kind={tab as "items" | "expeditions" | "vehicle-types"}
               onChange={() => void refresh()}
             />
           ) : (
@@ -699,6 +706,14 @@ export default function DashboardScreen() {
                       dan pengembalian tersedia pada proses kendaraan.
                     </p>
                   )}
+                  {(selected.vehicle_type_name_at_load ||
+                    selected.vehicle_type?.name) && (
+                    <p>
+                      Tipe mobil:{" "}
+                      {selected.vehicle_type_name_at_load ||
+                        selected.vehicle_type?.name}
+                    </p>
+                  )}
                   {selected.loads?.map((l) => (
                     <p key={l.id}>
                       {l.item.name}: {l.qty} {l.unit}
@@ -711,15 +726,15 @@ export default function DashboardScreen() {
                     <dl className="grid gap-2 sm:grid-cols-3">
                       <div>
                         <dt>Berat kosong</dt>
-                        <dd>{selected.weighing.empty_weight} kg</dd>
+                        <dd>{weightText(selected.weighing.empty_weight)}</dd>
                       </div>
                       <div>
                         <dt>Berat isi</dt>
-                        <dd>{selected.weighing.loaded_weight} kg</dd>
+                        <dd>{weightText(selected.weighing.loaded_weight)}</dd>
                       </div>
                       <div>
                         <dt>Netto</dt>
-                        <dd>{selected.weighing.net_weight} kg</dd>
+                        <dd>{weightText(selected.weighing.net_weight)}</dd>
                       </div>
                     </dl>
                   )}

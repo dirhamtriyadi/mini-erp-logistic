@@ -18,9 +18,10 @@ fun WeightComparisonSection(c:WeightComparison?){
   if(c.status=="cancelled")Text("Tidak dibandingkan: transaksi dibatalkan.")
   else{
    InfoRow("Netto seharusnya",c.expected_net_weight?.let{weightKG(it)}?:"Belum dapat dihitung")
-   InfoRow("Netto timbang",c.actual_net_weight?.let{weightKG(it)}?:"Belum ditimbang")
+   InfoRow("Netto timbang",c.actual_net_weight?.let{weightKG(it)}?:if(c.status=="missing_empty")"Berat kosong belum ada" else "Belum ditimbang")
    c.difference?.let{Text(weightDifference(it),style=MaterialTheme.typography.titleMedium,color=if(it==0.0)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)}
    if(c.status=="missing_reference")Text("Acuan belum lengkap: ${c.missing_reference_count} muatan belum memiliki berat per satuan. Selisih belum dapat ditentukan.")
+   if(c.status=="missing_empty")Text("Berat kosong belum ada: netto dan selisih tidak dapat dihitung.")
    if(c.status=="no_loads")Text("Belum ada muatan.")
   }
  }

@@ -26,3 +26,12 @@ type UpdateExpeditionInput struct {
 	Address *string `json:"address" validate:"omitempty,max=500"`
 	Phone   *string `json:"phone" validate:"omitempty,max=30"`
 }
+
+type CreateVehicleTypeInput struct {
+	Name string `json:"name" validate:"required,max=100"`
+}
+
+type UpdateVehicleTypeInput struct {
+	Name   *string `json:"name" validate:"omitempty,min=1,max=100"`
+	Active *bool   `json:"active"`
+}

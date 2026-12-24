@@ -7,6 +7,7 @@ import (
 	"mini-erp/backend/internal/testutil"
 	"mini-erp/backend/migrations"
 	"mini-erp/backend/seeders"
+	"strings"
 	"testing"
 )
 
@@ -225,5 +226,99 @@ func TestDirectCancellationUpgradePreservesLegacyDecision(t *testing.T) {
 	}
 	if rows[1].CancelledAt != nil || rows[1].CancelledBy != nil {
 		t.Fatal("migration invented a pending decision")
+	}
+}
+
+func TestGateToExitFlowUpgrade(t *testing.T) {
+	db := testutil.Database(t)
+	if err := db.Exec("CREATE TABLE schema_migrations(version TEXT PRIMARY KEY)").Error; err != nil {
+		t.Fatal(err)
+	}
+	entries, err := migrations.Files.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if entry.IsDir() || entry.Name() >= "016_gate_to_exit_flow.sql" {
+			continue
+		}
+		sql, err := migrations.Files.ReadFile(entry.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = db.Exec(string(sql)).Error; err != nil {
+			t.Fatal(err)
+		}
+		if err = db.Exec("INSERT INTO schema_migrations(version) VALUES (?)", entry.Name()).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A deployed installation: built-in roles with the previous grants and one finished weighing.
+	if err = db.Exec(`INSERT INTO roles(name) VALUES ('admin'),('gudang'),('timbang'),('satpam');
+ INSERT INTO permissions(key,name) VALUES ('items.read','a'),('expeditions.read','b'),('visits.read','c'),('loads.complete','d') ON CONFLICT(key) DO NOTHING;
+ INSERT INTO role_permissions(role_id,permission_id) SELECT r.id,p.id FROM roles r CROSS JOIN permissions p WHERE r.name='gudang' AND p.key='loads.complete';
+ INSERT INTO users(id,name,username,password_hash) VALUES (100,'Timbang','scale','unchanged');
+ INSERT INTO expeditions(id,name) VALUES (100,'Legacy'); INSERT INTO vehicles(id,plate) VALUES (100,'B100OLD');
+ INSERT INTO visits(id,vehicle_id,driver_name,phone,expedition_id,status) VALUES ('00000000-0000-4000-8000-000000000016',100,'Supir','+6281234567890',100,'waiting_exit');
+ INSERT INTO weighings(visit_id,empty_weight,loaded_weight,net_weight,user_id,created_at) VALUES ('00000000-0000-4000-8000-000000000016',4000,6000,2000,100,'2026-12-20T01:00:00Z')`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err = database.Migrate(db); err != nil {
+		t.Fatal(err)
+	}
+	v, err := (visits.Visits{DB: db}).Get("00000000-0000-4000-8000-000000000016")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := v.Weighing
+	if w == nil || w.NetWeight == nil || *w.NetWeight != 2000 || w.EmptyWeighedBy == nil || *w.EmptyWeighedBy != 100 || w.LoadedWeighedBy == nil || *w.LoadedWeighedBy != 100 || w.EmptyWeighedAt == nil || !w.EmptyWeighedAt.Equal(w.CreatedAt) || w.LoadedWeighedAt == nil || !w.LoadedWeighedAt.Equal(w.CreatedAt) {
+		t.Fatalf("weighing not backfilled: %+v", w)
+	}
+	if v.VehicleTypeID != nil || v.VehicleType != nil {
+		t.Fatal("migration invented a vehicle type")
+	}
+	check := func() {
+		t.Helper()
+		for role, want := range map[string]map[string]bool{
+			"checker": {"loads.complete": true, "visits.read": true, "vehicle_types.read": true, "items.read": true, "vehicle_types.manage": false},
+			"gudang":  {"loads.complete": false, "vehicle_types.read": true},
+			"admin":   {"vehicle_types.read": true, "vehicle_types.manage": true},
+		} {
+			for key, granted := range want {
+				var n int64
+				if err := db.Table("role_permissions rp").Joins("JOIN roles r ON r.id=rp.role_id").Joins("JOIN permissions p ON p.id=rp.permission_id").Where("r.name=? AND p.key=?", role, key).Count(&n).Error; err != nil {
+					t.Fatal(err)
+				}
+				if (n == 1) != granted {
+					t.Fatalf("role %s permission %s: granted=%d", role, key, n)
+				}
+			}
+		}
+	}
+	check()
+	if err = seeders.Run(db, ""); err != nil {
+		t.Fatal(err)
+	}
+	check()
+}
+
+func TestFreshInstallSeedsCheckerRole(t *testing.T) {
+	db := testutil.Database(t)
+	if err := database.Migrate(db); err != nil {
+		t.Fatal(err)
+	}
+	var n int64
+	if err := db.Table("roles").Count(&n).Error; err != nil || n != 0 {
+		t.Fatalf("migration created roles on an empty install: %d %v", n, err)
+	}
+	if err := seeders.Run(db, ""); err != nil {
+		t.Fatal(err)
+	}
+	var keys []string
+	if err := db.Table("role_permissions rp").Joins("JOIN roles r ON r.id=rp.role_id").Joins("JOIN permissions p ON p.id=rp.permission_id").Where("r.name='checker'").Order("p.key").Pluck("p.key", &keys).Error; err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(keys, ",") != "expeditions.read,items.read,loads.complete,vehicle_types.read,vehicles.read,visits.read" {
+		t.Fatalf("checker grants: %v", keys)
 	}
 }

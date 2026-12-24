@@ -10,7 +10,16 @@ type ReviseLoadInput struct {
 	Reason string  `json:"reason" validate:"required,min=3,max=500"`
 }
 
+type FirstWeighInput struct {
+	Empty float64 `json:"empty_weight" validate:"required,gt=0"`
+}
+
 type WeighInput struct {
-	Empty  float64 `json:"empty_weight" validate:"required,gt=0"`
-	Loaded float64 `json:"loaded_weight" validate:"required,gtfield=Empty"`
+	// Empty is optional. Omit it when the empty weighing was skipped or is already recorded.
+	Empty  *float64 `json:"empty_weight" validate:"omitempty,gt=0" extensions:"x-nullable"`
+	Loaded float64  `json:"loaded_weight" validate:"required,gt=0"`
+}
+
+type VehicleTypeInput struct {
+	VehicleTypeID uint `json:"vehicle_type_id" validate:"required"`
 }
