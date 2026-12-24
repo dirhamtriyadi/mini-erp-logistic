@@ -17,7 +17,7 @@ import (
 )
 
 // @title Mini ERP Logistics API
-// @version 0.3.0
+// @version 0.4.0
 // @description REST API with database RBAC. JSON uses data/meta/error envelopes; 204 and XLSX downloads have no JSON envelope. Supply Authorization: Bearer TOKEN. Changing access is effective on the next request.
 // @BasePath /
 // @securityDefinitions.apikey BearerAuth
